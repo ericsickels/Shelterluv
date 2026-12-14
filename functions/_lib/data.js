@@ -266,20 +266,27 @@ async function refresh(env, group) {
 }
 
 const refreshing = {};
-export async function serveFile(context, file) {
+// One data file's contents (from the stored copy, refreshed as needed), or null if it can't be built.
+export async function getFile(context, file) {
   const { env } = context, group = FILE_GROUP[file];
   let entry = await store.get(env, "group:" + group).catch(() => null);
   const stale = !entry || Date.now() - entry.t > MAX_AGE[group] * 1000;
   if (!entry) {
     try { entry = await refresh(env, group); }
-    catch (e) { return new Response(JSON.stringify({ error: "Data temporarily unavailable" }), { status: 503, headers: headers(60) }); }
+    catch (e) { return null; }
   } else if (stale && !refreshing[group]) {
     // Serve what we have now; refresh for the next visitor. A failed refresh keeps the old copy.
     refreshing[group] = context.waitUntil
       ? (context.waitUntil(refresh(env, group).catch((e) => console.log("refresh failed", group, e.message)).finally(() => { delete refreshing[group]; })), true)
       : false;
   }
-  return new Response(JSON.stringify(entry.files[file], null, 1), { headers: headers(300) });
+  return entry.files[file];
+}
+
+export async function serveFile(context, file) {
+  const data = await getFile(context, file);
+  if (!data) return new Response(JSON.stringify({ error: "Data temporarily unavailable" }), { status: 503, headers: headers(60) });
+  return new Response(JSON.stringify(data, null, 1), { headers: headers(300) });
 }
 
 function headers(maxAge) {

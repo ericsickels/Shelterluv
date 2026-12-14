@@ -2,6 +2,7 @@
 // (from site/, embedded at build time by scripts/build_worker.mjs) plus the live data files
 // (functions/_lib/data.js). One file means the site publishes in a single upload.
 import { serveFile } from "../functions/_lib/data.js";
+import { renderPostInfo } from "../functions/_lib/postinfo.js";
 import { FILES } from "./assets.js";
 
 const DATA_FILES = new Set(["animals", "coming-soon", "unavailable", "fosters", "adopted", "stats", "events", "wishlist"]);
@@ -17,6 +18,8 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     let path = decodeURIComponent(url.pathname);
+    // Everything for writing social posts on one readable page (functions/_lib/postinfo.js)
+    if (path === "/post-info" || path === "/post-info/") return renderPostInfo({ env, waitUntil: (p) => ctx.waitUntil(p) });
     if (REDIRECTS[path]) return Response.redirect(url.origin + REDIRECTS[path] + url.search, 301);
     const m = path.match(/^\/([a-z-]+)\.json$/);
     if (m && DATA_FILES.has(m[1])) {
