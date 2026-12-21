@@ -19,7 +19,18 @@ export default {
     const url = new URL(request.url);
     let path = decodeURIComponent(url.pathname);
     // Everything for writing social posts on one readable page (functions/_lib/postinfo.js)
-    if (path === "/post-info" || path === "/post-info/") return renderPostInfo({ env, waitUntil: (p) => ctx.waitUntil(p) });
+    if (path === "/post-info" || path === "/post-info/") {
+      // Note visits from AI assistants (ChatGPT etc.) so we can tell whether they reach the site: last 25, in KV.
+      const ua = request.headers.get("user-agent") || "";
+      if (env.DATA && /ChatGPT|OpenAI|OAI-|GPTBot|Claude|Perplexity|Google-Extended|Gemini/i.test(ua)) {
+        ctx.waitUntil((async () => {
+          const log = (await env.DATA.get("log:ai-visits", "json").catch(() => null)) || [];
+          log.unshift({ t: new Date().toISOString(), ua: ua.slice(0, 160), country: (request.cf && request.cf.country) || "" });
+          await env.DATA.put("log:ai-visits", JSON.stringify(log.slice(0, 25)));
+        })().catch(() => {}));
+      }
+      return renderPostInfo({ env, waitUntil: (p) => ctx.waitUntil(p) });
+    }
     if (REDIRECTS[path]) return Response.redirect(url.origin + REDIRECTS[path] + url.search, 301);
     const m = path.match(/^\/([a-z-]+)\.json$/);
     if (m && DATA_FILES.has(m[1])) {
