@@ -3,6 +3,7 @@
 // (functions/_lib/data.js). One file means the site publishes in a single upload.
 import { serveFile } from "../functions/_lib/data.js";
 import { renderPostInfo } from "../functions/_lib/postinfo.js";
+import { handlePlanner } from "../functions/_lib/planner/index.js";
 import { FILES } from "./assets.js";
 
 const DATA_FILES = new Set(["animals", "coming-soon", "unavailable", "fosters", "adopted", "stats", "events", "wishlist"]);
@@ -13,6 +14,21 @@ const TYPES = {
   jpg: "image/jpeg", jpeg: "image/jpeg", svg: "image/svg+xml", pdf: "application/pdf", ico: "image/x-icon",
 };
 const bytes = {};   // decoded once per worker instance
+
+// An embedded site file as a Response (or null). Pages, data and widget scripts/styles are rechecked every 5 minutes
+// so changes reach visitors quickly; images and PDFs can be kept for an hour.
+function staticFile(key, head) {
+  if (!FILES[key]) return null;
+  if (!bytes[key]) bytes[key] = Uint8Array.from(atob(FILES[key]), (c) => c.charCodeAt(0));
+  const ext = key.split(".").pop().toLowerCase();
+  return new Response(head ? null : bytes[key], {
+    headers: {
+      "Content-Type": TYPES[ext] || "application/octet-stream",
+      "Access-Control-Allow-Origin": "*",
+      "Cache-Control": /^(html|json|webmanifest|js|css)$/.test(ext) ? "public, max-age=300" : "public, max-age=3600",
+    },
+  });
+}
 
 export default {
   async fetch(request, env, ctx) {
@@ -31,6 +47,8 @@ export default {
       }
       return renderPostInfo({ env, waitUntil: (p) => ctx.waitUntil(p) });
     }
+    // Social media planner (Google sign-in): functions/_lib/planner/
+    if (path === "/planner" || path.startsWith("/planner/")) return handlePlanner(request, env, ctx, (k) => staticFile(k, false));
     if (REDIRECTS[path]) return Response.redirect(url.origin + REDIRECTS[path] + url.search, 301);
     const m = path.match(/^\/([a-z-]+)\.json$/);
     if (m && DATA_FILES.has(m[1])) {
@@ -40,17 +58,7 @@ export default {
     if (path.endsWith("/")) path += "index.html";
     let key = path.slice(1);
     if (!FILES[key] && FILES[key + ".html"]) key += ".html";   // /screen -> screen.html
-    if (!FILES[key]) return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain", "Access-Control-Allow-Origin": "*" } });
-    if (!bytes[key]) bytes[key] = Uint8Array.from(atob(FILES[key]), (c) => c.charCodeAt(0));
-    const ext = key.split(".").pop().toLowerCase();
-    return new Response(request.method === "HEAD" ? null : bytes[key], {
-      headers: {
-        "Content-Type": TYPES[ext] || "application/octet-stream",
-        "Access-Control-Allow-Origin": "*",
-        // Pages, data and the widget scripts/styles are rechecked every 5 minutes so changes reach visitors quickly;
-        // images and PDFs can be kept for an hour.
-        "Cache-Control": /^(html|json|webmanifest|js|css)$/.test(ext) ? "public, max-age=300" : "public, max-age=3600",
-      },
-    });
+    return staticFile(key, request.method === "HEAD") ||
+      new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain", "Access-Control-Allow-Origin": "*" } });
   },
 };

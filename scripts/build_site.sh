@@ -3,7 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 rm -rf site && mkdir -p site/fieldguide
-cp web/* site/
+find web -maxdepth 1 -type f -exec cp {} site/ \;
+# The social media planner's app files (served behind Google sign-in at /planner)
+mkdir -p site/planner && cp -r web/planner/app site/planner/
 # The field guide lives at /fieldguide/ (its home-screen app starts there); the old /fieldguide.html points to it.
 mv site/fieldguide.html site/fieldguide/index.html
 printf '/fieldguide.html /fieldguide/ 301\n' > site/_redirects

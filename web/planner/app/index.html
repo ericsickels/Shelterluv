@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>RR Social Planner</title>
+<link rel="manifest" href="/planner/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/fieldguide-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RR Planner">
+<meta name="theme-color" content="#faf7f2">
+<link rel="stylesheet" href="/planner/app/app.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/planner/" data-nav><img src="/fieldguide-icon-180.png" alt=""><span>RR Planner</span></a>
+  <nav class="tabs" aria-label="Main">
+    <a href="/planner/" data-nav data-tab="posts">Posts</a>
+    <a href="/planner/animals" data-nav data-tab="animals">Animals</a>
+    <a href="/planner/needs" data-nav data-tab="needs">Needs a post</a>
+  </nav>
+  <a class="btn primary new-post" href="/planner/posts/new" data-nav>+ New post</a>
+  <a class="signout" href="/planner/auth/logout" title="Sign out">Sign out</a>
+</header>
+<main id="view"><p class="loading">Loading…</p></main>
+<nav class="bottom" aria-label="Main">
+  <a href="/planner/" data-nav data-tab="posts"><i>🗓️</i>Posts</a>
+  <a href="/planner/animals" data-nav data-tab="animals"><i>🐾</i>Animals</a>
+  <a href="/planner/posts/new" data-nav data-tab="new" class="plus"><i>＋</i>New</a>
+  <a href="/planner/needs" data-nav data-tab="needs"><i>⏳</i>Needs post</a>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/planner/app/app.js" defer></script>
+</body>
+</html>
