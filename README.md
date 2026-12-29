@@ -100,8 +100,8 @@ Like every file on this site it isn't secret: anyone who knows the address can o
    <div id="slv-stats"></div>
    <script src="https://animals.redemptionrescueinc.com/stats.js" defer></script>
    ```
-   Counts are every adoption outcome in the period (in `SHELTER_TIMEZONE`), including any
-   animal later returned, so they match Shelterluv's outcome reports.
+   Counts are adopted animals (in `SHELTER_TIMEZONE`): each animal counts once, in the period of
+   its latest adoption, and not at all if it was returned after that (until it's adopted again).
 
 6. For the homepage spotlight, add a Code Block in a section below the hero with
    `squarespace/spotlight-code-block.html`:

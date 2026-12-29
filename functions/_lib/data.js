@@ -169,11 +169,11 @@ async function buildAdoptions(env) {
   const thisMonth = tzMidnight(now.year, now.month, 1, tz), lastMonth = tzMidnight(now.year, now.month - 1, 1, tz), thisYear = tzMidnight(now.year, 1, 1, tz);
   const since = Math.floor(Math.min(lastMonth, thisYear, nowMs - days * 86400000) / 1000);
 
-  const events = await getAll(env, "events", "events", { since }, (e) => (e.Type === "Outcome.Adoption" ? e : null));
-  const adoptions = [];
+  const events = await getAll(env, "events", "events", { since }, (e) => (e.Type === "Outcome.Adoption" || e.Type === "Intake.AdoptionReturn" ? e : null));
+  const adoptions = [], returns = [];
   for (const e of events) {
     if (!e) continue;
-    for (const r of e.AssociatedRecords || []) if (r.Type === "Animal") adoptions.push([parseInt(e.Time || 0, 10), r.Id]);
+    for (const r of e.AssociatedRecords || []) if (r.Type === "Animal") (e.Type === "Outcome.Adoption" ? adoptions : returns).push([parseInt(e.Time || 0, 10), r.Id]);
   }
   const all = new Map();
   (await getAll(env, "animals", "animals", {}, (a) => ({
@@ -188,9 +188,14 @@ async function buildAdoptions(env) {
     .map(([iid, t]) => [all.get(iid), t]).filter(([a]) => a && a.Status === ADOPTED_STATUS)
     .map(([a, t]) => ({ id: a.ID, name: (a.Name || "").trim(), type: a.Type, sex: a.Sex, ageMonths: a.Age, breed: prettyBreed(a.Breed), photo: a.photo, adoptedDate: tzDate(t * 1000, tz) }));
 
-  // Adoption counts (including any later returned), split into dogs, cats and other species.
+  // Adoption counts are adopted ANIMALS: each animal counts once, in the period of its latest adoption, and not
+  // at all if it was returned after that (until it's adopted again). Split into dogs, cats and other species.
+  const lastAdopted = new Map(), lastReturned = new Map();
+  for (const [t, iid] of adoptions) lastAdopted.set(iid, Math.max(t, lastAdopted.get(iid) || 0));
+  for (const [t, iid] of returns) lastReturned.set(iid, Math.max(t, lastReturned.get(iid) || 0));
+  const placed = [...lastAdopted.entries()].filter(([iid, t]) => !((lastReturned.get(iid) || 0) > t));
   const count = (label, start, end) => {
-    const types = adoptions.filter(([t]) => start / 1000 <= t && t < end / 1000).map(([, iid]) => (all.get(iid) || {}).Type);
+    const types = placed.filter(([, t]) => start / 1000 <= t && t < end / 1000).map(([iid]) => (all.get(iid) || {}).Type);
     const dogs = types.filter((x) => x === "Dog").length, cats = types.filter((x) => x === "Cat").length;
     return { label, count: types.length, dogs, cats, other: types.length - dogs - cats };
   };
