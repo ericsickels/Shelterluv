@@ -577,12 +577,24 @@
     var sa = $("#saveall");
     if (sa) sa.onclick = function () {
       sa.disabled = true; sa.textContent = "Getting photos…";
-      Promise.all(p.photos.map(function (ph, i) {
-        return fetch(photoDownloadSrc(ph)).then(function (r) { return r.blob(); }).then(function (b) {
-          var ext = (b.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
-          return new File([b], (subjectLabel(p).replace(/[^\w]+/g, "-") || "photo") + "-" + (i + 1) + "." + ext, { type: b.type || "image/jpeg" });
+      // Only real images go to the share sheet (anything else shows up as "Documents" with no Save Image).
+      var asImage = function (r) {
+        if (!r.ok) throw new Error("photo " + r.status);
+        return r.blob().then(function (b) { if (!/^image\//.test(b.type) || b.size < 500) throw new Error("not an image"); return b; });
+      };
+      var getPhoto = function (ph) {
+        return fetch(photoDownloadSrc(ph)).then(asImage).catch(function () {
+          return ph.src === "upload" ? Promise.reject(new Error("upload")) : fetch(ph.url, { mode: "cors" }).then(asImage);   // straight from Shelterluv
         });
-      })).then(function (files) {
+      };
+      Promise.all(p.photos.map(function (ph, i) {
+        return getPhoto(ph).then(function (b) {
+          var ext = (b.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
+          return new File([b], (subjectLabel(p).replace(/[^\w]+/g, "-") || "photo") + "-" + (i + 1) + "." + ext, { type: b.type });
+        }).catch(function () { return null; });
+      })).then(function (all) {
+        var files = all.filter(Boolean);
+        if (files.length < all.length) return holdToSave(p);   // couldn't get every photo: show them big to press-and-hold
         if (navigator.canShare && navigator.canShare({ files: files })) return navigator.share({ files: files }).catch(function () {});
         files.forEach(function (f) { var a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); });
       }).catch(fail).then(function () { sa.disabled = false; sa.textContent = navigator.canShare ? "Save photos to my phone" : "Download photos"; });
@@ -849,6 +861,15 @@
     };
     var load = function () { api("GET", "/calendar").then(draw).catch(function (e) { box.innerHTML = '<h3>🗓️ Google Calendar</h3><p class="warnbox">' + esc(e.message) + "</p>"; }); };
     load();
+  }
+
+  // Fallback for saving: full-size photos to press and hold (iPhone: "Save to Photos").
+  function holdToSave(p) {
+    var ov = document.createElement("div"); ov.className = "holdsave";
+    ov.innerHTML = '<div class="holdbar"><b>Press and hold each photo → Save to Photos</b><button class="btn small" id="holdclose">Done</button></div>' +
+      p.photos.map(function (ph, i) { return '<img src="' + esc(photoSrc(ph)) + '" alt="Photo ' + (i + 1) + '">'; }).join("");
+    document.body.appendChild(ov); document.body.style.overflow = "hidden";
+    ov.querySelector("#holdclose").onclick = function () { ov.remove(); document.body.style.overflow = ""; };
   }
 
   // ---------- ChatGPT / AI assistants (Settings) ----------
