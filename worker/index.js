@@ -4,6 +4,7 @@
 import { serveFile } from "../functions/_lib/data.js";
 import { renderPostInfo } from "../functions/_lib/postinfo.js";
 import { handlePlanner } from "../functions/_lib/planner/index.js";
+import { wellKnown } from "../functions/_lib/planner/mcp.js";
 import { FILES } from "./assets.js";
 
 const DATA_FILES = new Set(["animals", "coming-soon", "unavailable", "fosters", "adopted", "stats", "events", "wishlist"]);
@@ -47,6 +48,8 @@ export default {
       }
       return renderPostInfo({ env, waitUntil: (p) => ctx.waitUntil(p) });
     }
+    // OAuth discovery for the planner's MCP server (ChatGPT / Claude connectors)
+    if (path.startsWith("/.well-known/")) { const w = wellKnown(path, url.origin); if (w) return w; }
     // Social media planner (Google sign-in): functions/_lib/planner/
     if (path === "/planner" || path.startsWith("/planner/")) return handlePlanner(request, env, ctx, (k) => staticFile(k, false));
     if (REDIRECTS[path]) return Response.redirect(url.origin + REDIRECTS[path] + url.search, 301);

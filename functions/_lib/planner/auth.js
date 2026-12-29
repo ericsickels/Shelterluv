@@ -67,7 +67,7 @@ export async function login(request, env) {
   });
   return new Response(null, {
     status: 302,
-    headers: [["Location", "https://accounts.google.com/o/oauth2/v2/auth?" + q], ["Set-Cookie", cookie("rrp_state", state + "|" + next, 600)]],
+    headers: [["Location", "https://accounts.google.com/o/oauth2/v2/auth?" + q], ["Set-Cookie", cookie("rrp_state", state + "|" + encodeURIComponent(next), 600)]],
   });
 }
 
@@ -104,7 +104,8 @@ async function calendarCallback(request, env, code) {
 
 export async function callback(request, env) {
   const url = new URL(request.url);
-  const [state, next, mode] = (cookies(request).rrp_state || "").split("|");
+  const [state, nextEnc, mode] = (cookies(request).rrp_state || "").split("|");
+  const next = nextEnc ? decodeURIComponent(nextEnc) : "";
   if (!state || state !== url.searchParams.get("state")) return page("Sign-in expired", "Please try signing in again.", true);
   const code = url.searchParams.get("code");
   if (!code) return mode === "cal" ? new Response(null, { status: 302, headers: { Location: BASE + "/settings?calendar=cancelled" } }) : page("Sign-in cancelled", "No problem. You can try again any time.", true);

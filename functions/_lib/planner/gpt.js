@@ -1,7 +1,6 @@
-// ChatGPT access to the planner (a private custom GPT with an Action). It uses a Bearer key the planner shows
-// once in Settings; only a SHA-256 hash of the key is stored. ChatGPT can read animals, events and posts and
-// create or update posts (marked "ChatGPT"), but can't delete posts or mark them posted.
-// Endpoints live under /planner/gpt/ and call the same planner API the app uses.
+// What an AI assistant (ChatGPT / Claude, through the MCP server in mcp.js) can do in the planner: read animals,
+// events and posts, and create or update posts (marked "ChatGPT"). It can't delete posts or mark them posted.
+// These run the same planner API the app uses.
 import { handleApi } from "./api.js";
 
 export const TZ = "America/Indiana/Indianapolis";
@@ -9,25 +8,6 @@ const enc = new TextEncoder();
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 const sha = async (s) => hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
 const json = (d, status = 200) => new Response(JSON.stringify(d), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
-
-// ---------- the key ----------
-async function readKey(db) { const r = await db.prepare("SELECT v FROM settings WHERE k = 'gpt_key'").first(); return r ? JSON.parse(r.v) : null; }
-async function writeKey(db, v) { await db.prepare("INSERT INTO settings (k, v) VALUES ('gpt_key', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(JSON.stringify(v)).run(); }
-export async function keyStatus(db) { const k = await readKey(db); return k ? { exists: true, createdAt: k.createdAt, lastUsed: k.lastUsed || null } : { exists: false }; }
-export async function createKey(db, user) {
-  const key = "rrp_" + hex(crypto.getRandomValues(new Uint8Array(24)));
-  await writeKey(db, { hash: await sha(key), createdAt: new Date().toISOString(), createdBy: user });
-  return key;
-}
-export async function removeKey(db) { await db.prepare("DELETE FROM settings WHERE k = 'gpt_key'").run(); }
-async function checkKey(request, db) {
-  const m = /^Bearer\s+(\S+)/i.exec(request.headers.get("authorization") || "");
-  if (!m) return false;
-  const k = await readKey(db);
-  if (!k || (await sha(m[1])) !== k.hash) return false;
-  if (!k.lastUsed || Date.now() - new Date(k.lastUsed).getTime() > 3600000) { k.lastUsed = new Date().toISOString(); await writeKey(db, k); }
-  return true;
-}
 
 // ---------- times (the GPT works in Indiana local time) ----------
 function offsetMin(date) {
@@ -67,9 +47,8 @@ function postSummary(p, full) {
 }
 
 // ---------- the router ----------
-export async function handleGpt(request, env, workerCtx, path) {
-  if (!env.PLANNER_DB) return json({ error: "Planner database not connected." }, 503);
-  if (!(await checkKey(request, env.PLANNER_DB))) return json({ error: "Missing or wrong API key. Create a key in the planner's Settings and add it to the GPT's Action (Authentication: API key, Bearer)." }, 401);
+// The assistant's actions, after its access has been checked (by key above, or by OAuth in mcp.js).
+export async function gptRoute(request, env, workerCtx, path) {
   const origin = new URL(request.url).origin, m = request.method, seg = path.split("/").filter(Boolean), q = new URL(request.url).searchParams;
   const call = async (method, p, body) => {
     const u = new URL(request.url); u.pathname = "/planner/api" + p.split("?")[0]; u.search = p.includes("?") ? p.slice(p.indexOf("?")) : "";
@@ -132,7 +111,7 @@ async function buildPost(b, existing, call) {
   if (Array.isArray(b.animalIds)) {
     const picked = b.animalIds.map((id) => animalsList.find((a) => a.id === String(id) || a.name.toLowerCase() === String(id).toLowerCase()));
     const missing = b.animalIds.filter((_, i) => !picked[i]);
-    if (missing.length) throw Object.assign(new Error("Unknown animal: " + missing.join(", ") + ". Use listAnimals to get ids."), { status: 400 });
+    if (missing.length) throw Object.assign(new Error("Unknown animal: " + missing.join(", ") + ". Use list_animals to get ids."), { status: 400 });
     out.subjectType = picked.length ? "animals" : "none";
     out.animals = picked.map((a) => ({ id: a.id, name: a.name }));
   }
@@ -184,7 +163,7 @@ async function buildPost(b, existing, call) {
         else if (s.startsWith("sl:")) {
           const [, aid, idx] = s.split(":");
           const d = await photosFor(aid), u = (d.animal.photos || [])[+idx];
-          if (!u) throw Object.assign(new Error("Unknown photoId " + s + ". Use getAnimal to list photos."), { status: 400 });
+          if (!u) throw Object.assign(new Error("Unknown photoId " + s + ". Use get_animal to list photos."), { status: 400 });
           out.photos.push({ src: "shelterluv", url: u });
         } else if (/^https:\/\//.test(s)) out.photos.push({ src: "shelterluv", url: s });
       }
@@ -194,47 +173,4 @@ async function buildPost(b, existing, call) {
     }
   }
   return out;
-}
-
-// ---------- OpenAPI schema for the GPT's Action (public; it contains no data) ----------
-export function openapi(origin) {
-  const str = { type: "string" };
-  const postFields = {
-    animalIds: { type: "array", items: str, description: "Shelterluv ids (from listAnimals) of the animal(s) the post is about. Leave out for event or general posts." },
-    eventTitle: { type: "string", description: "For a post about an event: the event's name." },
-    title: { type: "string", description: "Short internal title for Eric's lists (required for general posts with no animal or event)." },
-    channels: { type: "string", enum: ["fb", "ig", "both"], description: "Where it will be posted. Required when creating." },
-    scheduledAt: { type: "string", description: "When to post, in Indiana time, like 2027-01-07T09:00. Applies to both channels." },
-    fbScheduledAt: { type: "string", description: "Optional different time for Facebook only." },
-    igScheduledAt: { type: "string", description: "Optional different time for Instagram only." },
-    facebookText: { type: "string", description: "The full Facebook post text." },
-    instagramText: { type: "string", description: "The full Instagram caption, with hashtags." },
-    song: { type: "object", properties: { title: str, artist: str }, description: "Instagram song suggestion." },
-    photoIds: { type: "array", items: str, description: "photoId values from getAnimal, in the order to post them. If left out on a new animal post, the first three photos are used." },
-    usesVideo: { type: "boolean", description: "True if the post uses a video (the video itself isn't stored)." },
-    videoNote: { type: "string" },
-    notes: { type: "string", description: "Private notes for Eric." },
-  };
-  const ok = { "200": { description: "OK", content: { "application/json": { schema: { type: "object" } } } } };
-  return {
-    openapi: "3.1.0",
-    info: { title: "RR Social Planner", version: "1.0", description: "Redemption Rescue's social media planner: animals, events and planned Facebook/Instagram posts." },
-    servers: [{ url: origin + "/planner/gpt" }],
-    components: { securitySchemes: { bearer: { type: "http", scheme: "bearer" } }, schemas: {} },
-    security: [{ bearer: [] }],
-    paths: {
-      "/animals": { get: { operationId: "listAnimals", summary: "List animals with days since their last post", parameters: [{ name: "group", in: "query", required: false, schema: { type: "string", enum: ["current", "available", "coming_soon", "adopted", "all"] }, description: "Default current (available + coming soon)." }], responses: ok } },
-      "/animals/{id}": { get: { operationId: "getAnimal", summary: "One animal's full bio, details, photos (with photoIds) and posts", parameters: [{ name: "id", in: "path", required: true, schema: str }], responses: ok } },
-      "/needs": { get: { operationId: "whoNeedsAPost", summary: "Available animals ordered by who most needs a post", responses: ok } },
-      "/events": { get: { operationId: "listEvents", summary: "Upcoming Redemption Rescue events from the website", responses: ok } },
-      "/posts": {
-        get: { operationId: "listPosts", summary: "Planned and recent posts", parameters: [{ name: "days", in: "query", required: false, schema: { type: "integer" }, description: "How many days ahead (default 30)." }], responses: ok },
-        post: { operationId: "createPost", summary: "Create a planned post (Facebook and/or Instagram)", requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: postFields, required: ["channels"] } } } }, responses: ok },
-      },
-      "/posts/{id}": {
-        get: { operationId: "getPost", summary: "One post with its full text", parameters: [{ name: "id", in: "path", required: true, schema: str }], responses: ok },
-        patch: { operationId: "updatePost", summary: "Change a post: only the fields you send change (text, time, photos, song, channels)", parameters: [{ name: "id", in: "path", required: true, schema: str }], requestBody: { required: true, content: { "application/json": { schema: { type: "object", properties: postFields } } } }, responses: ok },
-      },
-    },
-  };
 }

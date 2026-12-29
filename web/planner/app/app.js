@@ -850,66 +850,33 @@
     load();
   }
 
-  // ---------- ChatGPT (Settings) ----------
-  var GPT_NAME = "RR Post Planner";
-  var GPT_DESC = "Writes and schedules Redemption Rescue's Facebook and Instagram posts in the RR Social Planner.";
-  var GPT_INSTRUCTIONS = [
-    "You help Eric at Redemption Rescue, a dog and cat rescue in Indiana, write and plan social media posts. You are connected to the RR Social Planner through actions.",
-    "",
-    "Before writing about an animal, call getAnimal to read their real bio and details. Never invent facts about an animal; if something isn't in the bio, leave it out or ask.",
-    "To decide who to feature, call whoNeedsAPost: animals with nothing planned and the most days since their last post come first. listAnimals shows everyone with days since their last post.",
-    "",
-    "Each post has a Facebook part and an Instagram part. They usually use the same photos and go out at the same time, but the text is different: Facebook can be longer and conversational; Instagram is a shorter caption with relevant hashtags (no more than 30). Suggest an Instagram song when it fits.",
-    "",
-    "Only call createPost or updatePost after Eric has agreed to the text and the time, or clearly asks you to schedule it. Confirm back what you scheduled: animal, channels, day and time, and the planner link.",
-    "Times are Indiana time (America/Indiana/Indianapolis). Send scheduledAt like 2027-01-07T09:00. Use the 'now' value in responses to work out dates like 'tomorrow' or 'Thursday'.",
-    "Photos: getAnimal lists each photo with a photoId. Pass photoIds in the order they should appear; if Eric doesn't choose, leave photoIds out and the first three photos are used.",
-    "To change an existing post (new time, edited text), use listPosts or getPost to find it, then updatePost with only what changes.",
-    "You can't delete posts or mark them as posted; Eric does that in the planner.",
-    "",
-    "Voice: warm, upbeat, a little playful, never guilt-tripping. Encourage adopting, fostering, sharing and donating. Adoption details live at https://redemptionrescueinc.com/adopt (each animal's adoptPage link goes straight to them)."
-  ].join("\n");
-
+  // ---------- ChatGPT / AI assistants (Settings) ----------
   function gptPanel() {
     var box = $("#gptbox"); if (!box) return;
-    var schemaUrl = location.origin + BASE + "/gpt/openapi.json", privacyUrl = location.origin + BASE + "/privacy";
-    var copyRow = function (label, value, big) {
-      return '<div class="copyrow"><div class="copylabel">' + esc(label) + "</div>" + (big ? '<textarea readonly rows="6">' + esc(value) + "</textarea>" : '<input type="text" readonly value="' + esc(value) + '">') +
-        '<button class="btn small" data-copy="' + esc(value) + '">Copy</button></div>';
-    };
-    var steps = function (key) {
-      return '<ol class="steps gptsteps">' +
-        "<li>On a computer, go to <b>chatgpt.com</b> → <b>GPTs</b> (left menu) → <b>+ Create</b>, then click the <b>Configure</b> tab.</li>" +
-        "<li>Fill in:" + copyRow("Name", GPT_NAME) + copyRow("Description", GPT_DESC) + copyRow("Instructions", GPT_INSTRUCTIONS, true) +
-          "Under <b>Capabilities</b>, you can untick <i>Image generation</i> and <i>Code interpreter</i>.</li>" +
-        "<li>At the bottom, click <b>Create new action</b>. Click <b>Import from URL</b>, paste this, and click <b>Import</b>:" + copyRow("Schema URL", schemaUrl) + "</li>" +
-        "<li>Still in the action, click <b>Authentication</b> (the gear) → choose <b>API Key</b> → Auth Type <b>Bearer</b> → paste the key → <b>Save</b>." +
-          (key ? copyRow("Your key (shown once)", key) : '<div class="muted">Use the key you saved when you created it. Lost it? Click <b>Replace key</b> below and paste the new one.</div>') + "</li>" +
-        "<li>In <b>Privacy policy</b>, paste:" + copyRow("Privacy policy", privacyUrl) + "</li>" +
-        "<li>Click <b>Create</b> (top right) → <b>Only me</b> → <b>Save</b>. It's in your GPT list on the website and the phone app.</li>" +
-        '<li>Test it: open the GPT and ask <i>"Who needs a post this week?"</i> The first time, ChatGPT asks to talk to animals.redemptionrescueinc.com — click <b>Always allow</b>.</li></ol>';
-    };
-    var draw = function (st, key) {
-      if (!st.exists) {
-        box.innerHTML = '<h3>🤖 ChatGPT</h3><p>Let a private ChatGPT assistant read your animals and posts and schedule posts you write together. Its posts are marked <span class="pill">ChatGPT</span> so you can review them. It can\'t delete posts or mark them posted.</p>' +
-          '<button class="btn primary" id="gptcreate">Create ChatGPT key</button>';
-      } else {
-        box.innerHTML = '<h3>🤖 ChatGPT <span class="pill posted">Key active</span></h3>' +
-          (key ? '<p class="warnbox" style="background:#fff4d6;color:#8a5a00">Copy your key now and paste it into ChatGPT (step 4). For safety it won\'t be shown again.</p>' : "") +
-          '<p class="muted">Key created ' + esc(fmtWhen(st.createdAt)) + (st.lastUsed ? " · last used by ChatGPT " + esc(fmtWhen(st.lastUsed)) : " · not used yet") + "</p>" +
-          (key ? steps(key) : '<details><summary class="btn small" style="display:inline-flex">Show setup steps</summary>' + steps(null) + "</details>") +
-          '<div class="row" style="margin-top:12px"><button class="btn" id="gptreplace">Replace key</button><button class="btn danger" id="gptremove">Turn off ChatGPT access</button></div>';
-      }
-      var c = $("#gptcreate"); if (c) c.onclick = function () { c.disabled = true; api("POST", "/gpt-key").then(function (d) { draw(d.status, d.key); }).catch(fail); };
-      var r = $("#gptreplace"); if (r) r.onclick = function () { if (!confirm("Make a new key? The old one stops working, so you'll paste the new one into ChatGPT.")) return; api("POST", "/gpt-key").then(function (d) { draw(d.status, d.key); }).catch(fail); };
-      var x = $("#gptremove"); if (x) x.onclick = function () { if (!confirm("Turn off ChatGPT access? The GPT won't be able to read or schedule posts until you create a new key.")) return; api("DELETE", "/gpt-key").then(function (d) { toast("ChatGPT access turned off"); draw(d); }).catch(fail); };
+    var mcpUrl = location.origin + BASE + "/mcp";
+    var draw = function (list) {
+      box.innerHTML = '<h3>🤖 ChatGPT</h3>' +
+        "<p>Connect the planner to ChatGPT so it can read your animals and posts and schedule posts you write together. Its posts are marked <span class=\"pill\">ChatGPT</span>. It can't delete posts or mark them posted.</p>" +
+        (list.length ? '<div class="conns">' + list.map(function (c) {
+          return '<div class="conn"><div class="grow"><b>' + esc(c.name || "Assistant") + '</b><div class="muted" style="font-size:.85em">Connected ' + esc(fmtWhen(c.since)) + (c.lastUsed ? " · last used " + esc(fmtWhen(c.lastUsed)) : "") + '</div></div><button class="btn small danger" data-disc="' + esc(c.clientId) + '">Disconnect</button></div>';
+        }).join("") + "</div>" : "") +
+        '<details' + (list.length ? "" : " open") + '><summary class="btn small" style="display:inline-flex">' + (list.length ? "Connection steps" : "How to connect") + "</summary>" +
+        '<ol class="steps gptsteps">' +
+          "<li>In ChatGPT (on a computer is easiest), click <b>Plugins</b> in the left menu, then the <b>+</b> button → <b>Add custom MCP server</b>.</li>" +
+          '<li>Fill in:<div class="copyrow"><div class="copylabel">Name</div><input type="text" readonly value="RR Social Planner"><button class="btn small" data-copy="RR Social Planner">Copy</button></div>' +
+            '<div class="copyrow"><div class="copylabel">Server URL</div><input type="text" readonly value="' + esc(mcpUrl) + '"><button class="btn small" data-copy="' + esc(mcpUrl) + '">Copy</button></div>' +
+            "Authentication: <b>OAuth</b>. Leave any client ID / secret boxes empty. Tick the box saying you trust this app if asked, then click <b>Create</b> or <b>Connect</b>.</li>" +
+          "<li>A planner window opens. Sign in with Google if asked, then tap <b>Allow</b>.</li>" +
+          '<li>In a new chat, click <b>+</b> (by the message box) and turn on <b>RR Social Planner</b>. Try: <i>"Who needs a post this week?"</i></li></ol>' +
+        '<p class="muted" style="font-size:.85em">The same Server URL also works in Claude (Settings → Connectors → Add custom connector).</p></details>';
     };
     box.onclick = function (e) {
-      var b = e.target.closest("[data-copy]"); if (!b) return;
-      var v = b.getAttribute("data-copy");
-      (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { toast("Copied"); }).catch(function () { var t = b.previousElementSibling; t.select(); document.execCommand("copy"); toast("Copied"); });
+      var b = e.target.closest("[data-copy]");
+      if (b) { var v = b.getAttribute("data-copy"); (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { toast("Copied"); }).catch(function () { var t = b.previousElementSibling; t.select(); document.execCommand("copy"); toast("Copied"); }); return; }
+      var d = e.target.closest("[data-disc]");
+      if (d && confirm("Disconnect this assistant? It won't be able to see or schedule posts until you connect it again.")) api("DELETE", "/connections/" + encodeURIComponent(d.getAttribute("data-disc"))).then(function (r) { toast("Disconnected"); draw(r.connections); }).catch(fail);
     };
-    api("GET", "/gpt-key").then(function (st) { draw(st); }).catch(function (e) { box.innerHTML = '<h3>🤖 ChatGPT</h3><p class="warnbox">' + esc(e.message) + "</p>"; });
+    api("GET", "/connections").then(function (r) { draw(r.connections); }).catch(function (e) { box.innerHTML = '<h3>🤖 ChatGPT</h3><p class="warnbox">' + esc(e.message) + "</p>"; });
   }
 
   // ---------- start ----------
