@@ -6,6 +6,10 @@
     <script src="https://animals.redemptionrescueinc.com/stats.js" defer></script>
 
   Optional override on the div: data-data-url="https://.../stats.json"
+
+  Through December and January (when stats.json has a "recap"), it shows a year-in-review instead:
+  a count-up total and a month-by-month reel of adopted animals' photos with a bar chart.
+  Add data-recap="off" on the div to keep the regular counts.
 */
 (function () {
   var script = document.currentScript ||
@@ -49,6 +53,7 @@
   }
 
   function render(stats) {
+    if (stats.recap && root.getAttribute("data-recap") !== "off") return renderRecap(stats.recap);
     root.innerHTML = '<div class="slv-stats">' + TILES.map(function (t) {
       var s = stats[t.key] || { count: 0, dogs: 0, cats: 0, other: 0, label: "" };
       var total = Number(s.count) || 0;
@@ -103,6 +108,78 @@
       play(section);
     }, { threshold: 0.35 });
     io.observe(section);
+  }
+
+  // ---------- year in review ----------
+  var REDUCE = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var PAUSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+  var PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>';
+  var STEP_MS = 2800, FINALE_MS = 7000;
+  function plural(n, one, many) { return (Number(n) || 0).toLocaleString("en-US") + " " + (n === 1 ? one : many); }
+  function firstName(n) { return String(n || "").split(/\s*[\/(]/)[0].trim(); }
+
+  function renderRecap(r) {
+    var months = r.months || [], max = Math.max.apply(null, months.map(function (m) { return m.count; }).concat([1]));
+    var running = 0, cum = months.map(function (m) { running += m.count; return running; });
+    var confetti = "";
+    for (var i = 0; i < 18; i++) confetti += '<i style="left:' + ((i * 37) % 100) + "%;animation-delay:" + ((i * 0.53) % 6).toFixed(2) + "s;animation-duration:" + (6 + (i % 5)).toFixed(0) + "s;--h:" + ((i * 47) % 360) + '"></i>';
+    root.innerHTML =
+      '<section class="slv-rc" aria-label="' + esc(r.year) + ' adoptions year in review">' +
+        '<div class="slv-rc-confetti" aria-hidden="true">' + confetti + "</div>" +
+        '<div class="slv-rc-head">' +
+          '<div class="slv-rc-eyebrow">' + esc(r.year) + " \u00b7 A year of happy endings</div>" +
+          '<div class="slv-rc-total">' + num(r.count) + "</div>" +
+          '<div class="slv-rc-lede">animals found their families with Redemption Rescue</div>' +
+          '<div class="slv-rc-split"><span>' + DOG + num(r.dogs) + " dogs</span><span>" + CAT + num(r.cats) + " cats</span>" + (r.other ? "<span>" + num(r.other) + " other</span>" : "") + "</div>" +
+        "</div>" +
+        '<div class="slv-rc-stage" aria-live="polite"></div>' +
+        '<div class="slv-rc-bars" role="tablist" aria-label="Adoptions by month">' + months.map(function (m, i) {
+          return '<button type="button" role="tab" class="slv-rc-bar' + (m.future ? " slv-rc-future" : "") + '" data-i="' + i + '" aria-label="' + esc(m.label) + ": " + plural(m.count, "adoption", "adoptions") + '">' +
+            '<span class="slv-rc-barn">' + m.count + '</span><span class="slv-rc-col"><span style="height:' + Math.max(4, Math.round(m.count / max * 100)) + '%"></span></span><span class="slv-rc-barl">' + esc(m.short.charAt(0)) + "<b>" + esc(m.short.slice(1)) + "</b></span></button>";
+        }).join("") +
+        '</div><button type="button" class="slv-rc-play" aria-label="Pause">' + PAUSE + '</button>' +
+      "</section>";
+    var sec = root.querySelector(".slv-rc"), stage = sec.querySelector(".slv-rc-stage"), bars = [].slice.call(sec.querySelectorAll(".slv-rc-bar")), btn = sec.querySelector(".slv-rc-play");
+    var cur = -1, timer = null, playing = !REDUCE, visible = false, started = false;
+    var lastMonth = months.reduce(function (a, m, i) { return m.future ? a : i; }, 11);
+
+    function preload(i) { (months[i] && months[i].animals || []).slice(0, 4).forEach(function (a) { var im = new Image(); im.decoding = "async"; im.src = a.photo; }); }
+    function polaroids(list, n) {
+      return list.slice(0, n).map(function (a, k) {
+        return '<figure class="slv-rc-pol" style="--k:' + k + ";--r:" + [-7, 5, -3, 8, -5, 3, -8, 6][k % 8] + 'deg"><img src="' + esc(a.photo) + '" alt="' + esc(firstName(a.name)) + ', adopted" decoding="async"><figcaption>' + esc(firstName(a.name)) + "</figcaption></figure>";
+      }).join("");
+    }
+    function show(i) {
+      cur = i;
+      bars.forEach(function (b, j) { b.classList.toggle("slv-rc-on", j <= i && i < 12); b.classList.toggle("slv-rc-active", j === i); b.setAttribute("aria-selected", j === i ? "true" : "false"); });
+      if (i >= 12) {   // finale: the whole year
+        bars.forEach(function (b, j) { b.classList.toggle("slv-rc-on", !months[j].future); });
+        var pick = months.map(function (m) { return m.animals[0]; }).filter(Boolean);
+        stage.innerHTML = '<div class="slv-rc-card slv-rc-finale"><div class="slv-rc-text"><div class="slv-rc-month">' + esc(r.year) + '</div><div class="slv-rc-count">' + plural(r.count, "happy ending", "happy endings") + '</div><div class="slv-rc-note">Thank you to every adopter, foster, volunteer and donor who made it happen. \ud83d\udc9a</div></div>' +
+          '<div class="slv-rc-pols slv-rc-many">' + polaroids(pick, 8) + "</div></div>";
+        return;
+      }
+      var m = months[i];
+      stage.innerHTML = '<div class="slv-rc-card"><div class="slv-rc-text"><div class="slv-rc-month">' + esc(m.label) + "</div>" +
+        '<div class="slv-rc-count">' + plural(m.count, "adoption", "adoptions") + "</div>" +
+        '<div class="slv-rc-note">' + [m.dogs ? plural(m.dogs, "dog", "dogs") : "", m.cats ? plural(m.cats, "cat", "cats") : ""].filter(Boolean).join(" \u00b7 ") + "</div>" +
+        '<div class="slv-rc-run">' + (m.future ? "Coming soon" : "Year so far: <b>" + cum[i].toLocaleString("en-US") + "</b>") + "</div></div>" +
+        '<div class="slv-rc-pols">' + (m.animals.length ? polaroids(m.animals, 4) : '<div class="slv-rc-empty">\ud83d\udc3e</div>') + "</div></div>";
+      preload(i + 1 > lastMonth ? 0 : i + 1);
+    }
+    function next() { show(cur >= 12 ? 0 : cur >= lastMonth ? 12 : cur + 1); schedule(); }
+    function schedule() { clearTimeout(timer); if (playing && visible) timer = setTimeout(next, cur >= 12 ? FINALE_MS : STEP_MS); }
+    function setPlaying(on) { playing = on; btn.innerHTML = on ? PAUSE : PLAY; btn.setAttribute("aria-label", on ? "Pause" : "Play"); sec.classList.toggle("slv-rc-paused", !on); schedule(); }
+    btn.onclick = function () { if (!playing && cur >= 12) cur = -1; setPlaying(!playing); if (playing && cur < 0) next(); };
+    bars.forEach(function (b) { b.onclick = function () { setPlaying(false); show(+b.getAttribute("data-i")); }; });
+
+    if (REDUCE || !("IntersectionObserver" in window)) { finish(sec); setPlaying(false); show(12); return; }
+    show(0); preload(0);
+    new IntersectionObserver(function (entries) {
+      visible = entries[0].isIntersecting;
+      if (visible && !started) { started = true; sec.classList.add("slv-in"); sec.querySelectorAll(".slv-rc-head .slv-count-up").forEach(function (el, k) { countUp(el, 150 + k * 120); }); show(0); }
+      schedule();
+    }, { threshold: 0.3 }).observe(sec);
   }
 
   fetch(DATA_URL + (DATA_URL.indexOf("?") < 0 ? "?" : "&") + "v=" + version)

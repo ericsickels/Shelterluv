@@ -167,7 +167,10 @@ async function buildAdoptions(env) {
   const tz = cfg(env, "SHELTER_TIMEZONE"), days = parseInt(cfg(env, "ADOPTED_DAYS"), 10) || 60;
   const nowMs = Date.now(), now = tzParts(nowMs, tz);
   const thisMonth = tzMidnight(now.year, now.month, 1, tz), lastMonth = tzMidnight(now.year, now.month - 1, 1, tz), thisYear = tzMidnight(now.year, 1, 1, tz);
-  const since = Math.floor(Math.min(lastMonth, thisYear, nowMs - days * 86400000) / 1000);
+  // Year-in-review recap: shown through December and January for the year that's ending / just ended.
+  const recapYear = now.month === 12 ? now.year : now.month === 1 ? now.year - 1 : null;
+  const recapStart = recapYear ? tzMidnight(recapYear, 1, 1, tz) : nowMs, recapEnd = recapYear ? tzMidnight(recapYear + 1, 1, 1, tz) : nowMs;
+  const since = Math.floor(Math.min(lastMonth, thisYear, recapStart, nowMs - days * 86400000) / 1000);
 
   const events = await getAll(env, "events", "events", { since }, (e) => (e.Type === "Outcome.Adoption" || e.Type === "Intake.AdoptionReturn" ? e : null));
   const adoptions = [], returns = [];
@@ -199,6 +202,21 @@ async function buildAdoptions(env) {
     const dogs = types.filter((x) => x === "Dog").length, cats = types.filter((x) => x === "Cat").length;
     return { label, count: types.length, dogs, cats, other: types.length - dogs - cats };
   };
+  // Recap: per month of the recap year, counts plus a few adopted animals with photos (newest first).
+  let recap = null;
+  if (recapYear) {
+    const months = [];
+    for (let mo = 1; mo <= 12; mo++) {
+      const a = tzMidnight(recapYear, mo, 1, tz), b = tzMidnight(recapYear, mo + 1, 1, tz);
+      const c = count(monthName(a + 86400000, tz), a, Math.min(b, recapEnd));
+      const animals = placed.filter(([, t]) => a / 1000 <= t && t < b / 1000).sort((x, y) => y[1] - x[1])
+        .map(([iid]) => all.get(iid)).filter((x) => x && x.photo).slice(0, 8)
+        .map((x) => ({ name: (x.Name || "").trim(), type: x.Type, photo: x.photo }));
+      months.push(Object.assign(c, { short: c.label.slice(0, 3), future: a > nowMs, animals }));
+    }
+    const total = count(String(recapYear), recapStart, Math.min(recapEnd, nowMs));
+    recap = { year: recapYear, count: total.count, dogs: total.dogs, cats: total.cats, other: total.other, months };
+  }
   return {
     adopted: listFile(adopted),
     stats: {
@@ -206,6 +224,7 @@ async function buildAdoptions(env) {
       thisMonth: count(monthName(thisMonth + 86400000, tz), thisMonth, nowMs),
       lastMonth: count(monthName(lastMonth + 86400000, tz), lastMonth, thisMonth),
       thisYear: count(String(now.year), thisYear, nowMs),
+      recap,
     },
   };
 }
