@@ -135,14 +135,16 @@
 
   function route() {
     var p = location.pathname.replace(/\/+$/, "").slice(BASE.length) || "/", m, q = new URLSearchParams(location.search);
-    var tab = p === "/" ? "posts" : p.indexOf("/animals") === 0 ? "animals" : p === "/needs" ? "needs" : p === "/posts/new" ? "new" : "";
+    var tab = p === "/" ? "posts" : p.indexOf("/animals") === 0 ? "animals" : p === "/needs" ? "needs" : p === "/posts/new" ? "new" : p === "/calendar" ? "calendar" : p === "/settings" ? "settings" : "";
     $$("[data-tab]").forEach(function (a) { a.classList.toggle("on", a.getAttribute("data-tab") === tab); });
     window.scrollTo(0, 0);
     if (p === "/") return viewPosts();
     if (p === "/animals") return viewAnimals();
     if (p === "/needs") return viewNeeds();
+    if (p === "/calendar") return viewCalendar(q);
+    if (p === "/settings") return viewSettings(q);
     if ((m = p.match(/^\/animals\/([^/]+)$/))) return viewAnimal(decodeURIComponent(m[1]));
-    if (p === "/posts/new") return viewEditor(null, { animal: q.get("animal"), date: q.get("date") });
+    if (p === "/posts/new") return viewEditor(null, { animal: q.get("animal"), date: q.get("date"), at: q.get("at") });
     if ((m = p.match(/^\/posts\/([^/]+)\/ready$/))) return viewReady(m[1]);
     if ((m = p.match(/^\/posts\/([^/]+)$/))) return viewEditor(m[1]);
     view.innerHTML = '<p class="empty">Page not found. <a href="' + BASE + '/" data-nav>Go to posts</a></p>';
@@ -308,6 +310,7 @@
   function blankPost(opts) {
     var at = null;
     if (opts && opts.date) { var d = new Date(opts.date + "T09:00"); if (!isNaN(d)) at = d.toISOString(); }
+    if (opts && opts.at) { var d2 = new Date(opts.at); if (!isNaN(d2)) at = d2.toISOString(); }
     var p = { id: null, title: "", subjectType: "animals", animals: [], eventId: null, eventTitle: null, photos: [], video: false, videoNote: "", notes: "",
       fb: { on: true, text: "", at: at, postedAt: null, status: "draft" }, ig: { on: true, text: "", at: at, postedAt: null, status: "draft", song: null } };
     if (opts && opts.animal && S.byId[opts.animal]) p.animals = [{ id: opts.animal, name: S.byId[opts.animal].name }];
@@ -583,6 +586,267 @@
         files.forEach(function (f) { var a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000); });
       }).catch(fail).then(function () { sa.disabled = false; sa.textContent = navigator.canShare ? "Save photos to my phone" : "Download photos"; });
     };
+  }
+
+
+  // ---------- Calendar ----------
+  var HOUR_PX = 48;
+  var finePointer = window.matchMedia("(pointer: fine)").matches;
+  function isPhone() { return window.innerWidth < 760; }
+  function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function parseYmd(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+  function addDays(d, n) { var x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  function startOfWeek(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - x.getDay()); return x; }
+  function sameDay(a, b) { return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+  function timeLabel(d) { return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(" ", "").toLowerCase(); }
+
+  // One calendar item per post, or one per channel when Facebook and Instagram go out at different times.
+  function calItems() {
+    var out = [];
+    S.posts.forEach(function (p) {
+      var t = function (c) { return p[c].at || p[c].postedAt; };
+      var on = ["fb", "ig"].filter(function (c) { return p[c].on && p[c].status !== "skipped" && t(c); });
+      if (on.length === 2 && t("fb") === t("ig")) out.push({ p: p, chans: on, at: new Date(t("fb")) });
+      else on.forEach(function (c) { out.push({ p: p, chans: [c], at: new Date(t(c)) }); });
+    });
+    out.forEach(function (it, i) {
+      it.i = i;
+      it.done = it.chans.every(function (c) { return it.p[c].postedAt; });
+      it.late = !it.done && it.at < new Date();
+    });
+    return out.sort(function (a, b) { return a.at - b.at; });
+  }
+  function itemClass(it) { return "citem" + (it.done ? " done" : it.late ? " late" : it.p.status === "draft" ? "" : " sched") + (finePointer && !it.done ? " drag" : ""); }
+  function itemThumb(it) { var ph = it.p.photos[0]; return ph ? '<img src="' + esc(photoSrc(ph)) + '" alt="" loading="lazy">' : ""; }
+  function itemBadges(it) { return it.chans.map(function (c) { return '<b class="cdot ' + c + '">' + (c === "fb" ? "FB" : "IG") + "</b>"; }).join(""); }
+  function itemChip(it, withTime) {
+    return '<div class="' + itemClass(it) + '" data-item="' + it.i + '"' + (finePointer && !it.done ? ' draggable="true"' : "") + ">" + itemThumb(it) +
+      '<span class="ctext">' + (withTime ? '<small>' + esc(timeLabel(it.at)) + "</small> " : "") + esc(subjectLabel(it.p)) + "</span>" + itemBadges(it) + (it.done ? '<span class="ccheck">✓</span>' : "") + "</div>";
+  }
+  function agendaRow(it) {
+    return '<div class="arow ' + itemClass(it).replace("citem", "") + '" data-item="' + it.i + '"><div class="atime">' + esc(timeLabel(it.at)) + "</div>" +
+      (it.p.photos[0] ? '<img src="' + esc(photoSrc(it.p.photos[0])) + '" alt="" loading="lazy">' : '<div class="noimg">📝</div>') +
+      '<div class="grow"><b>' + esc(postTitle(it.p)) + '</b><div class="pmeta">' + itemBadges(it) + " " + (it.done ? '<span class="pill posted">Posted</span>' : it.late ? '<span class="pill overdue">Overdue</span>' : statusPill(it.p)) + "</div></div></div>";
+  }
+
+  function viewCalendar(q) {
+    var mode = q.get("view") || (isPhone() ? "month" : "week");
+    var anchor = parseYmd(q.get("d")) || new Date();
+    anchor.setHours(0, 0, 0, 0);
+    var sel = parseYmd(q.get("sel")) || (sameDay(anchor, new Date()) || mode !== "month" ? anchor : null);
+    var items = calItems();
+    var setUrl = function (m, d, s) { go(BASE + "/calendar?view=" + m + "&d=" + ymd(d) + (s ? "&sel=" + ymd(s) : ""), true); };
+    var title, from, to;
+    if (mode === "month") {
+      title = anchor.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+      from = startOfWeek(new Date(anchor.getFullYear(), anchor.getMonth(), 1));
+      to = addDays(startOfWeek(new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0)), 7);
+    } else if (mode === "week") {
+      from = startOfWeek(anchor); to = addDays(from, 7);
+      var last = addDays(to, -1);
+      title = from.toLocaleDateString("en-US", { month: "short", day: "numeric" }) + " – " + last.toLocaleDateString("en-US", { month: from.getMonth() === last.getMonth() ? undefined : "short", day: "numeric", year: "numeric" });
+    } else {
+      from = new Date(anchor); to = addDays(from, 1);
+      title = anchor.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    }
+    var inRange = items.filter(function (it) { return it.at >= from && it.at < to; });
+    var step = function (n) { return mode === "month" ? new Date(anchor.getFullYear(), anchor.getMonth() + n, 1) : addDays(anchor, n * (mode === "week" ? 7 : 1)); };
+
+    view.innerHTML = '<div class="calhead"><div class="row"><button class="btn small" id="cprev" aria-label="Previous">‹</button><button class="btn small" id="ctoday">Today</button><button class="btn small" id="cnext" aria-label="Next">›</button>' +
+        '<h1 class="caltitle">' + esc(title) + '</h1></div><div class="seg" id="cmode">' + [["month", "Month"], ["week", "Week"], ["day", "Day"]].map(function (x) {
+          return '<button data-m="' + x[0] + '" class="' + (mode === x[0] ? "on" : "") + '">' + x[1] + "</button>"; }).join("") + "</div></div>" +
+      '<div id="calsync"></div><div id="calbody"></div>' +
+      '<p class="muted calhint">' + (finePointer ? "Drag a post to move it. Click an empty time to plan a new post." : "Tap a post to move or open it. Tap + to plan a post on that day.") + "</p>";
+    $("#cprev").onclick = function () { setUrl(mode, step(-1)); };
+    $("#cnext").onclick = function () { setUrl(mode, step(1)); };
+    $("#ctoday").onclick = function () { var t = new Date(); setUrl(mode, t, mode === "month" ? t : null); };
+    $("#cmode").onclick = function (e) { var b = e.target.closest("[data-m]"); if (b) setUrl(b.getAttribute("data-m"), sel || anchor); };
+    calSyncBanner();
+
+    var body = $("#calbody");
+    if (mode === "month") {
+      var html = '<div class="month' + (isPhone() ? " compact" : "") + '"><div class="mhead">' + ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(function (d) { return "<div>" + (isPhone() ? d[0] : d) + "</div>"; }).join("") + "</div>";
+      for (var d = new Date(from); d < to; d = addDays(d, 1)) {
+        var dayItems = inRange.filter(function (it) { return sameDay(it.at, d); });
+        var cls = "mday" + (d.getMonth() !== anchor.getMonth() ? " other" : "") + (sameDay(d, new Date()) ? " today" : "") + (sel && sameDay(d, sel) ? " sel" : "");
+        html += '<div class="' + cls + '" data-day="' + ymd(d) + '"><div class="mnum">' + d.getDate() + "</div>";
+        if (isPhone()) html += '<div class="mdots">' + dayItems.slice(0, 4).map(function (it) { return '<i class="' + (it.done ? "done" : it.late ? "late" : it.chans.length === 2 ? "both" : it.chans[0]) + '"></i>'; }).join("") + "</div>";
+        else html += dayItems.slice(0, 3).map(function (it) { return itemChip(it, true); }).join("") + (dayItems.length > 3 ? '<button class="more" data-dayview="' + ymd(d) + '">+' + (dayItems.length - 3) + " more</button>" : "");
+        html += "</div>";
+      }
+      html += "</div>";
+      if (isPhone()) {
+        var s = sel || anchor, sItems = items.filter(function (it) { return sameDay(it.at, s); });
+        html += '<div class="agenda"><div class="aday"><b>' + esc(s.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })) + '</b><a class="btn small" href="' + BASE + "/posts/new?date=" + ymd(s) + '" data-nav>+ Plan post</a></div>' +
+          (sItems.map(agendaRow).join("") || '<p class="muted">Nothing planned.</p>') + "</div>";
+      }
+      body.innerHTML = html;
+    } else if (isPhone()) {
+      var ah = '<div class="agenda">';
+      for (var d2 = new Date(from); d2 < to; d2 = addDays(d2, 1)) {
+        var di = inRange.filter(function (it) { return sameDay(it.at, d2); });
+        ah += '<div class="aday' + (sameDay(d2, new Date()) ? " today" : "") + '"><b>' + esc(d2.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })) + '</b><a class="btn small" href="' + BASE + "/posts/new?date=" + ymd(d2) + '" data-nav>+</a></div>' +
+          (di.map(agendaRow).join("") || (mode === "day" ? '<p class="muted">Nothing planned.</p>' : ""));
+      }
+      body.innerHTML = ah + "</div>";
+    } else {
+      var days = [];
+      for (var d3 = new Date(from); d3 < to; d3 = addDays(d3, 1)) days.push(new Date(d3));
+      var g = '<div class="tgrid" style="--cols:' + days.length + '"><div class="thead"><div></div>' + days.map(function (x) {
+        return '<div class="' + (sameDay(x, new Date()) ? "today" : "") + '" data-dayview="' + ymd(x) + '">' + esc(x.toLocaleDateString("en-US", { weekday: "short" })) + " <b>" + x.getDate() + "</b></div>"; }).join("") + '</div><div class="tscroll" id="tscroll"><div class="tbody" style="height:' + 24 * HOUR_PX + 'px">' +
+        '<div class="hours">' + Array.from({ length: 24 }, function (_, h) { return '<div style="top:' + h * HOUR_PX + 'px">' + (h ? timeLabel(new Date(2000, 0, 1, h)) : "") + "</div>"; }).join("") + "</div>";
+      days.forEach(function (x) {
+        var di = inRange.filter(function (it) { return sameDay(it.at, x); });
+        var lanes = [];   // side by side when posts overlap
+        di.forEach(function (it) {
+          var l = 0; while (lanes[l] && lanes[l] > it.at.getTime()) l++;
+          lanes[l] = it.at.getTime() + 30 * 60000; it.lane = l;
+        });
+        var n = Math.max(1, lanes.length);
+        g += '<div class="tcol' + (sameDay(x, new Date()) ? " today" : "") + '" data-day="' + ymd(x) + '">' +
+          Array.from({ length: 48 }, function (_, k) { return '<div class="slot" data-slot="' + ymd(x) + "T" + ("0" + Math.floor(k / 2)).slice(-2) + ":" + (k % 2 ? "30" : "00") + '"></div>'; }).join("") +
+          di.map(function (it) {
+            var top = (it.at.getHours() * 60 + it.at.getMinutes()) * HOUR_PX / 60;
+            return itemChip(it, true).replace('class="citem', 'style="top:' + top + "px;left:calc(" + (100 * it.lane / n) + "% + 2px);width:calc(" + (100 / n) + '% - 4px)" class="citem timed');
+          }).join("") + "</div>";
+      });
+      body.innerHTML = g + "</div></div></div>";
+      var sc = $("#tscroll");
+      var first = inRange[0] ? Math.min(inRange[0].at.getHours(), 8) : 8;
+      sc.scrollTop = Math.max(0, (first - 1) * HOUR_PX);
+    }
+
+    // clicks: open a post, jump to a day, plan a post at a time
+    body.onclick = function (e) {
+      var it = e.target.closest("[data-item]");
+      if (it) return postSheet(items.find(function (x) { return x.i === +it.getAttribute("data-item"); }));
+      var dv = e.target.closest("[data-dayview]"); if (dv) return setUrl("day", parseYmd(dv.getAttribute("data-dayview")));
+      var slot = e.target.closest("[data-slot]"); if (slot) return go(BASE + "/posts/new?at=" + encodeURIComponent(new Date(slot.getAttribute("data-slot")).toISOString()));
+      var day = e.target.closest(".mday");
+      if (day) { var dd = parseYmd(day.getAttribute("data-day")); return isPhone() ? setUrl("month", dd.getMonth() === anchor.getMonth() ? anchor : dd, dd) : setUrl("day", dd); }
+    };
+    if (!finePointer) return;
+    // desktop drag and drop
+    var dragged = null;
+    body.addEventListener("dragstart", function (e) {
+      var el = e.target.closest("[data-item]"); if (!el) return;
+      dragged = items.find(function (x) { return x.i === +el.getAttribute("data-item"); });
+      e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "post");
+      setTimeout(function () { el.classList.add("dragging"); }, 0);
+    });
+    body.addEventListener("dragend", function () { $$(".dragging, .over", body).forEach(function (x) { x.classList.remove("dragging", "over"); }); });
+    var target = function (e) { return e.target.closest("[data-slot]") || e.target.closest(".mday"); };
+    body.addEventListener("dragover", function (e) {
+      var t = target(e); if (!t || !dragged) return;
+      e.preventDefault();
+      $$(".over", body).forEach(function (x) { if (x !== t) x.classList.remove("over"); }); t.classList.add("over");
+    });
+    body.addEventListener("drop", function (e) {
+      var t = target(e); if (!t || !dragged) return;
+      e.preventDefault();
+      var when;
+      if (t.hasAttribute("data-slot")) when = new Date(t.getAttribute("data-slot"));
+      else { when = parseYmd(t.getAttribute("data-day")); when.setHours(dragged.at.getHours(), dragged.at.getMinutes()); }
+      var it = dragged; dragged = null;
+      if (when.getTime() !== it.at.getTime()) reschedule(it, when);
+    });
+  }
+
+  function reschedule(it, when) {
+    var body = {};
+    it.chans.forEach(function (c) { body[c] = { at: when.toISOString() }; });
+    return api("PATCH", "/posts/" + it.p.id, body).then(function (d) {
+      upsertPost(d.post); refreshAnimals();
+      toast("Moved to " + fmtWhen(when.toISOString()));
+      if (location.pathname.indexOf(BASE + "/calendar") === 0) viewCalendar(new URLSearchParams(location.search));
+    }).catch(fail);
+  }
+
+  // Post details as a sheet (phone) or pop-up (desktop): open, ready to post, or move to a new time.
+  function postSheet(it) {
+    if (!it) return;
+    closeSheet();
+    var p = it.p, wrap = document.createElement("div");
+    wrap.className = "sheet-wrap";
+    wrap.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><button class="sheet-x" aria-label="Close">×</button>' +
+      '<div class="row" style="align-items:flex-start;gap:12px">' + thumbs(p) + '<div class="grow"><b style="font-size:1.1em">' + esc(postTitle(p)) + '</b><div class="pmeta">' + itemBadges(it) + " " +
+        (it.done ? '<span class="pill posted">Posted</span>' : it.late ? '<span class="pill overdue">Overdue</span>' : statusPill(p)) + '</div><div class="muted" style="margin-top:4px">' + esc(fmtWhen(it.at.toISOString())) + "</div></div></div>" +
+      ((p[it.chans[0]].text || "") ? '<div class="pexcerpt" style="white-space:normal;margin:10px 0">' + esc(p[it.chans[0]].text.slice(0, 220)) + (p[it.chans[0]].text.length > 220 ? "…" : "") + "</div>" : "") +
+      (it.done ? "" : '<label class="field" style="margin-top:12px"><span>Move ' + (it.chans.length === 2 ? "this post" : (it.chans[0] === "fb" ? "the Facebook post" : "the Instagram post")) + ' to</span><div class="row"><input type="datetime-local" id="smove" class="grow" value="' + esc(toLocalInput(it.at.toISOString())) + '"><button class="btn primary" id="ssave">Move</button></div></label>') +
+      '<div class="bigbtns" style="margin:12px 0 0"><a class="btn" href="' + BASE + "/posts/" + p.id + '" data-nav>Edit post</a><a class="btn primary" href="' + BASE + "/posts/" + p.id + '/ready" data-nav>Ready to post</a></div></div>';
+    document.body.appendChild(wrap);
+    requestAnimationFrame(function () { wrap.classList.add("open"); });
+    wrap.onclick = function (e) { if (e.target === wrap || e.target.closest(".sheet-x") || e.target.closest("a[data-nav]")) closeSheet(); };
+    var sv = $("#ssave", wrap);
+    if (sv) sv.onclick = function () { var v = $("#smove", wrap).value; if (!v) return; closeSheet(); reschedule(it, new Date(v)); };
+  }
+  function closeSheet() { $$(".sheet-wrap").forEach(function (w) { w.remove(); }); }
+  window.addEventListener("popstate", closeSheet);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
+
+  // Calendar sync status line above the calendar
+  function calSyncBanner() {
+    api("GET", "/calendar").then(function (c) {
+      var el = $("#calsync"); if (!el) return;
+      if (!c.connected || !c.calendarId) el.innerHTML = '<a class="calsync off" href="' + BASE + '/settings" data-nav>🔗 Connect Google Calendar to copy these posts to your calendar</a>';
+      else if (c.lastError) el.innerHTML = '<a class="calsync bad" href="' + BASE + '/settings" data-nav>⚠️ Google Calendar sync needs attention</a>';
+      else el.innerHTML = '<a class="calsync ok" href="' + BASE + '/settings" data-nav>✓ Syncing to Google Calendar: ' + esc(c.calendarName || "") + "</a>";
+    }).catch(function () {});
+  }
+
+  // ---------- Settings ----------
+  function viewSettings(q) {
+    var note = { connected: "Google Calendar connected. Now choose which calendar to use.", noaccess: "Google didn't give calendar access. Try again and tick the calendar boxes.", failed: "Couldn't connect Google Calendar. Please try again.", cancelled: "Calendar connection cancelled." }[q.get("calendar")];
+    if (note) { toast(note); history.replaceState(null, "", BASE + "/settings"); }
+    view.innerHTML = '<div class="pagehead"><div><h1>Settings</h1><div class="muted">Signed in as ' + esc(S.me.email) + '</div></div></div><div class="panel" id="gcal"><h3>🗓️ Google Calendar</h3><p class="muted">Loading…</p></div>' +
+      '<div class="panel"><h3>About</h3><p class="muted" style="margin:0">RR Social Planner · <a href="' + BASE + '/privacy" target="_blank">Privacy</a> · <a href="' + BASE + '/auth/logout">Sign out</a></p></div>';
+    var box = $("#gcal");
+    var draw = function (c) {
+      if (!c.connected) {
+        box.innerHTML = '<h3>🗓️ Google Calendar</h3><p>Copy every planned post to your social media calendar, and get a "needs a post" reminder there every Monday.</p>' +
+          '<ol class="steps"><li>Tap <b>Connect</b> and choose <b>the Google account that owns the calendar</b>.</li><li>Google will say <i>"Google hasn\'t verified this app."</i> Tap <b>Advanced</b>, then <b>Go to RR Social Planner</b>. (It\'s our own private app.)</li><li>Tick <b>both</b> calendar boxes and tap <b>Continue</b>.</li></ol>' +
+          '<a class="btn primary" href="' + BASE + '/auth/calendar">Connect Google Calendar</a>';
+        return;
+      }
+      if (!c.calendarId) {
+        box.innerHTML = '<h3>🗓️ Google Calendar</h3><p>Connected as <b>' + esc(c.email) + '</b>. Which calendar should posts go on?</p><div class="row"><select id="calpick" class="grow"><option>Loading calendars…</option></select><button class="btn primary" id="calsave" disabled>Use this calendar</button></div>' +
+          '<p style="margin-top:14px"><button class="btn small danger" id="caldisc">Disconnect</button></p>';
+        api("GET", "/calendar/calendars").then(function (d) {
+          var cals = d.calendars.filter(function (x) { return !x.primary; }).concat(d.calendars.filter(function (x) { return x.primary; }));
+          $("#calpick").innerHTML = '<option value="">Choose a calendar…</option>' + cals.map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name + (x.primary ? " (main calendar)" : "")) + "</option>"; }).join("");
+          $("#calpick").onchange = function () { $("#calsave").disabled = !this.value; };
+          $("#calsave").onclick = function () {
+            var sel = $("#calpick"), id = sel.value; if (!id) return;
+            this.disabled = true; this.textContent = "Saving…";
+            api("POST", "/calendar", { calendarId: id, calendarName: sel.options[sel.selectedIndex].text.replace(" (main calendar)", "") }).then(function (c2) { draw(c2); syncAll(); }).catch(fail);
+          };
+        }).catch(function (e) { $("#calpick").innerHTML = "<option>" + esc(e.message) + "</option>"; });
+      } else {
+        box.innerHTML = '<h3>🗓️ Google Calendar <span class="pill posted">Connected</span></h3>' +
+          '<p>Posts go on <b>' + esc(c.calendarName) + '</b> (' + esc(c.email) + "). Each planned post appears at its time with a reminder, and moves when you reschedule it. Changes only go one way: from the planner to the calendar.</p>" +
+          (c.lastError ? '<p class="warnbox">⚠️ ' + esc(c.lastError.message) + "</p>" : "") +
+          '<p class="muted">Weekly nudge: every Monday morning a "Needs a post" event lists available animals with nothing planned.' + (c.lastNudge ? " Last one: " + esc(fmtWhen(c.lastNudge)) + "." : "") + "</p>" +
+          '<div class="row"><button class="btn" id="calsync2">Sync now</button><button class="btn" id="calnudge">Send this week\'s nudge now</button><button class="btn" id="calchange">Change calendar</button>' +
+          (c.lastError ? '<a class="btn primary" href="' + BASE + '/auth/calendar">Reconnect</a>' : "") + '<button class="btn danger" id="caldisc">Disconnect</button></div>';
+        $("#calsync2").onclick = function () { syncAll(); };
+        $("#calnudge").onclick = function () { var b = this; b.disabled = true; api("POST", "/calendar/nudge").then(function (r) { toast("Added to your calendar: " + r.summary); load(); }).catch(fail).then(function () { b.disabled = false; }); };
+        $("#calchange").onclick = function () { draw(Object.assign({}, c, { calendarId: null })); };
+      }
+      var dc = $("#caldisc");
+      if (dc) dc.onclick = function () {
+        if (!confirm("Disconnect Google Calendar? Events already on the calendar stay there; new changes won't be copied.")) return;
+        api("DELETE", "/calendar").then(function (c2) { toast("Google Calendar disconnected"); draw(c2); }).catch(fail);
+      };
+    };
+    var syncAll = function () {
+      toast("Syncing posts to Google Calendar…");
+      var loop = function (n) {
+        return api("POST", "/calendar/sync").then(function (r) { return r.remaining > 0 && n < 20 ? loop(n + 1) : r; });
+      };
+      loop(0).then(function () { toast("Calendar is up to date ✓"); load(); }).catch(function (e) { fail(e); load(); });
+    };
+    var load = function () { api("GET", "/calendar").then(draw).catch(function (e) { box.innerHTML = '<h3>🗓️ Google Calendar</h3><p class="warnbox">' + esc(e.message) + "</p>"; }); };
+    load();
   }
 
   // ---------- start ----------
