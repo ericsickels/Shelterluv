@@ -181,7 +181,7 @@ const TOOLS = [
   { name: "create_post", title: "Schedule a post", description: "Create a planned Facebook and/or Instagram post in the planner. Only call after Eric has agreed to the text and time.", inputSchema: { type: "object", properties: postProps, required: ["channels"] }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false }, route: (a) => ["POST", "/posts", a] },
   { name: "update_post", title: "Update a post", description: "Change a planned post: only the fields you send change (text, time, photos, song, channels).", inputSchema: { type: "object", properties: Object.assign({ id: { type: "string", description: "The post id." } }, postProps), required: ["id"] }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }, route: (a) => { const b = Object.assign({}, a); delete b.id; return ["PATCH", "/posts/" + encodeURIComponent(a.id), b]; } },
 ];
-const INSTRUCTIONS = `RR Social Planner for Redemption Rescue, a dog and cat rescue in Indiana. Use who_needs_a_post to pick animals and get_animal for real bios and photos; never invent facts about an animal. Each post has separate Facebook text (longer, conversational) and Instagram caption (shorter, hashtags, optional song); they usually share photos and time. Times are Indiana time (America/Indiana/Indianapolis), e.g. 2027-01-07T09:00; use the "now" value in results for relative dates. Only call create_post or update_post after the user agrees to the text and time, then confirm what was scheduled with the planner link. You can't delete posts or mark them posted. Voice: warm, upbeat, a little playful, never guilt-tripping. Adoption info: https://redemptionrescueinc.com/adopt (each animal's adoptPage).`;
+const INSTRUCTIONS = `RR Social Planner for Redemption Rescue, a dog and cat rescue in Indiana. Use who_needs_a_post to pick animals and get_animal for real bios and photos; never invent facts about an animal. Each post has separate Facebook text (longer, conversational) and Instagram caption (shorter, hashtags, optional song); they usually share photos and time. Times are Indiana time (America/Indiana/Indianapolis), e.g. 2027-01-07T09:00; use the "now" value in results for relative dates. Posts you create are tagged with your app's name in the planner. Only call create_post or update_post after the user agrees to the text and time, then confirm what was scheduled with the planner link. You can't delete posts or mark them posted. Voice: warm, upbeat, a little playful, never guilt-tripping. Adoption info: https://redemptionrescueinc.com/adopt (each animal's adoptPage).`;
 
 async function bearerUser(request, db) {
   const m = /^Bearer\s+(\S+)/i.exec(request.headers.get("authorization") || "");
@@ -221,7 +221,7 @@ async function mcp(request, env, workerCtx) {
         if (!tool) return fail(-32602, "Unknown tool");
         const [method, path, body] = tool.route((m.params && m.params.arguments) || {});
         const inner = new Request(url.origin + BASE + "/gpt" + path, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
-        const res = await gptRoute(inner, env, workerCtx, path.split("?")[0]);
+        const res = await gptRoute(inner, env, workerCtx, path.split("?")[0], who.client_name);
         const data = await res.json();
         return reply({ content: [{ type: "text", text: JSON.stringify(data) }], structuredContent: data, isError: !res.ok });
       }

@@ -43,16 +43,19 @@ function postSummary(p, full) {
     full ? { text: p[c].text } : { textPreview: (p[c].text || "").slice(0, 160) }) : null);
   return { id: p.id, title: p.title || null, subjectType: p.subjectType, animals: p.animals.map((a) => a.name), animalIds: p.animals.map((a) => a.id), event: p.eventTitle,
     status: p.status, when: local(p.when), facebook: ch("fb"), instagram: ch("ig") && Object.assign(ch("ig"), { song: p.ig.song ? p.ig.song.title + (p.ig.song.artist ? " – " + p.ig.song.artist : "") : null }),
-    photoCount: p.photos.length, usesVideo: p.video, notes: p.notes || null, madeBy: p.source === "chatgpt" ? "ChatGPT" : "Eric", link: "https://animals.redemptionrescueinc.com/planner/posts/" + p.id };
+    photoCount: p.photos.length, usesVideo: p.video, notes: p.notes || null, madeBy: p.source === "chatgpt" ? "ChatGPT" : p.source === "claude" ? "Claude" : "Eric", link: "https://animals.redemptionrescueinc.com/planner/posts/" + p.id };
 }
 
 // ---------- the router ----------
 // The assistant's actions, after its access has been checked (by key above, or by OAuth in mcp.js).
-export async function gptRoute(request, env, workerCtx, path) {
+// clientName is the connected app's name (e.g. "ChatGPT" or "Claude"); posts it creates are tagged with it.
+export async function gptRoute(request, env, workerCtx, path, clientName) {
+  const isClaude = /claude|anthropic/i.test(clientName || "");
+  const who = isClaude ? ["Claude", "claude"] : ["ChatGPT", "chatgpt"];
   const origin = new URL(request.url).origin, m = request.method, seg = path.split("/").filter(Boolean), q = new URL(request.url).searchParams;
   const call = async (method, p, body) => {
     const u = new URL(request.url); u.pathname = "/planner/api" + p.split("?")[0]; u.search = p.includes("?") ? p.slice(p.indexOf("?")) : "";
-    const res = await handleApi(new Request(u, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }), env, workerCtx, p.split("?")[0], "ChatGPT", "chatgpt");
+    const res = await handleApi(new Request(u, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }), env, workerCtx, p.split("?")[0], who[0], who[1]);
     const d = await res.json();
     if (!res.ok) { const e = new Error(d.error || "Request failed"); e.status = res.status; throw e; }
     return d;

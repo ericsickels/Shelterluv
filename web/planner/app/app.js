@@ -40,6 +40,7 @@
     if (d == null) return '<span class="since never">Never posted</span>';
     return '<span class="since ' + (d > 21 ? "old" : d > 10 ? "mid" : "recent") + '">Posted ' + (d === 0 ? "today" : d === 1 ? "yesterday" : d + " days ago") + "</span>";
   }
+  var AI_NAME = { chatgpt: "ChatGPT", claude: "Claude" };
   var STATUS_LABEL = { draft: "Draft", scheduled: "Scheduled", posted: "Posted", partly_posted: "Partly posted", skipped: "Skipped" };
   function isOverdue(p) { return (p.status === "scheduled" || p.status === "partly_posted") && [p.fb, p.ig].some(function (c) { return c.on && c.status === "scheduled" && c.at && new Date(c.at) < new Date(); }); }
   function statusPill(p) { return isOverdue(p) ? '<span class="pill overdue">Overdue</span>' : '<span class="pill ' + p.status + '">' + STATUS_LABEL[p.status] + "</span>"; }
@@ -181,7 +182,7 @@
   function postRow(p) {
     var text = p.fb.on ? p.fb.text : p.ig.text;
     return '<div class="prow" data-open="' + p.id + '">' + thumbs(p) +
-      '<div class="pmain"><div class="ptitle">' + esc(postTitle(p)) + (p.source === "chatgpt" ? ' <span class="pill">ChatGPT</span>' : "") + "</div>" +
+      '<div class="pmain"><div class="ptitle">' + esc(postTitle(p)) + (AI_NAME[p.source] ? ' <span class="pill">' + AI_NAME[p.source] + "</span>" : "") + "</div>" +
         '<div class="pmeta">' + chBadges(p) + " " + statusPill(p) + " <span>" + esc(fmtWhen(p.when)) + "</span>" +
           (p.video ? " <span>🎬 video</span>" : "") + (p.ig.on && p.ig.song ? " <span>🎵 " + esc(p.ig.song.title) + "</span>" : "") + "</div>" +
         (text ? '<div class="pexcerpt">' + esc(text.slice(0, 160)) + "</div>" : "") + "</div>" +
@@ -327,7 +328,7 @@
 
     function render() {
       view.innerHTML =
-        '<div class="pagehead"><div><h1>' + (id ? "Edit post" : "New post") + "</h1>" + (id ? '<div class="row">' + chBadges(P) + statusPill(Object.assign({}, P, { status: orig.status })) + (P.source === "chatgpt" ? ' <span class="pill">Made by ChatGPT</span>' : "") + "</div>" : "") + "</div>" +
+        '<div class="pagehead"><div><h1>' + (id ? "Edit post" : "New post") + "</h1>" + (id ? '<div class="row">' + chBadges(P) + statusPill(Object.assign({}, P, { status: orig.status })) + (AI_NAME[P.source] ? ' <span class="pill">Made by ' + AI_NAME[P.source] + "</span>" : "") + "</div>" : "") + "</div>" +
           (id ? '<a class="btn primary" href="' + BASE + "/posts/" + id + '/ready" data-nav>Ready to post →</a>' : "") + "</div>" +
         '<div class="editor"><div>' +
           '<div class="panel"><h3>Subject</h3><div class="seg" id="subj">' + [["animals", "Animal(s)"], ["event", "Event"], ["none", "No subject"]].map(function (x) {
@@ -868,7 +869,7 @@
             "Authentication: <b>OAuth</b>. Leave any client ID / secret boxes empty. Tick the box saying you trust this app if asked, then click <b>Create</b> or <b>Connect</b>.</li>" +
           "<li>A planner window opens. Sign in with Google if asked, then tap <b>Allow</b>.</li>" +
           '<li>In a new chat, click <b>+</b> (by the message box) and turn on <b>RR Social Planner</b>. Try: <i>"Who needs a post this week?"</i></li></ol>' +
-        '<p class="muted" style="font-size:.85em">The same Server URL also works in Claude (Settings → Connectors → Add custom connector).</p></details>';
+        '<p class="muted" style="font-size:.85em">The same Server URL works in Claude too: claude.ai → Settings → Connectors → <b>Add custom connector</b>. Posts are tagged with whichever assistant made them.</p></details>';
     };
     box.onclick = function (e) {
       var b = e.target.closest("[data-copy]");
