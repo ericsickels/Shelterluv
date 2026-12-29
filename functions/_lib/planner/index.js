@@ -14,6 +14,7 @@ export async function handlePlanner(request, env, ctx, serveStatic) {
   const url = new URL(request.url), path = url.pathname.replace(/\/+$/, "") || BASE;
   if (path === BASE + "/manifest.webmanifest") return new Response(JSON.stringify(MANIFEST), { headers: { "Content-Type": "application/manifest+json" } });
   if (path.startsWith(BASE + "/app/")) return serveStatic(path.slice(1)) || new Response("Not found", { status: 404 });
+  if (path === BASE + "/privacy") return privacy();
   if (!configured(env)) return page("Almost ready", "The planner's Google sign-in hasn't been set up yet.", false, 503);
   if (path === BASE + "/auth/login") return login(request, env);
   if (path === BASE + "/auth/callback") return callback(request, env);
@@ -30,4 +31,23 @@ export async function handlePlanner(request, env, ctx, serveStatic) {
   // The app itself: one page; the browser handles views like /planner/posts/123 (all served the same shell).
   const shell = serveStatic("planner/app/index.html");
   return new Response(shell.body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
+// Public privacy notice (Google requires one to publish the sign-in screen).
+function privacy() {
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy · RR Social Planner</title><style>body{margin:0;background:#faf7f2;color:#2a2622;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+main{max-width:680px;margin:0 auto;padding:40px 22px}h1{line-height:1.2}h2{font-size:1.1em;margin-top:28px}</style></head><body><main>
+<h1>RR Social Planner: privacy</h1>
+<p>RR Social Planner is an internal tool used by Redemption Rescue Inc. staff to plan social media posts about animals in our care. It is not offered to the public.</p>
+<h2>What we collect</h2>
+<p>When an approved staff member signs in with Google, we receive only their name and email address, to confirm they are allowed to use the tool. We keep a sign-in cookie on their device so they stay signed in. We store the posts, notes and photos that staff add to the planner.</p>
+<h2>How we use it</h2>
+<p>This information is used only to run the planner. We do not sell or share it, and we do not use it for advertising.</p>
+<h2>Where it is kept</h2>
+<p>Data is stored with Cloudflare, which hosts the planner. Animal information comes from our Shelterluv account.</p>
+<h2>Removing your data</h2>
+<p>To have your information removed, email <a href="mailto:admin@redemptionrescueinc.com">admin@redemptionrescueinc.com</a>.</p>
+</main></body></html>`;
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
 }
