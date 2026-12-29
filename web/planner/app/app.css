@@ -298,3 +298,5 @@ label.field > span { display: block; margin-bottom: 5px; font-size: .85em; font-
 .copyrow input, .copyrow textarea { font-size: .88em; background: var(--soft); min-height: 0; }
 details > summary { list-style: none; cursor: pointer; } details > summary::-webkit-details-marker { display: none; }
 details[open] > summary { margin-bottom: 8px; }
+.conns { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
+.conn { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--soft); }
