@@ -1,6 +1,7 @@
 // Planner API (/planner/api/...), for the signed-in planner app. Posts live in D1 (binding PLANNER_DB), uploaded
 // photos in R2 (binding PHOTOS). Animals come from the same live Shelterluv data as the website.
 import { getFile } from "../data.js";
+import * as gcal from "./gcal.js";
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS posts (
@@ -13,6 +14,7 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS post_animals_animal ON post_animals (animal_id)`,
   `CREATE TABLE IF NOT EXISTS uploads (id TEXT PRIMARY KEY, animal_id TEXT, r2_key TEXT NOT NULL, name TEXT, type TEXT, width INTEGER, height INTEGER, created_at TEXT, created_by TEXT)`,
   `CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)`,
+  `CREATE TABLE IF NOT EXISTS cal_events (post_id TEXT NOT NULL, key TEXT NOT NULL, hash TEXT, PRIMARY KEY (post_id, key))`,
 ];
 let schemaReady = null;
 function ensureSchema(db) {
@@ -143,8 +145,24 @@ async function savePost(db, id, p, user, source, isNew) {
 }
 
 // ---------- the router ----------
+async function animalsWithStats(ctx, db) {
+  const [list, stats] = await Promise.all([allAnimals(ctx), animalStats(db)]);
+  list.forEach((a) => Object.assign(a, stats[a.id] || { posts: 0, lastPosted: null, nextPlanned: null }));
+  return list;
+}
+// The Monday nudge (from the scheduled worker).
+export async function runWeekly(env, workerCtx, origin) {
+  const ctx = { env, waitUntil: (p) => workerCtx.waitUntil(p) };
+  await ensureSchema(env.PLANNER_DB);
+  return gcal.weeklyNudge(env, await animalsWithStats(ctx, env.PLANNER_DB), origin);
+}
+
 export async function handleApi(request, env, workerCtx, path, user, source = "app") {
   const ctx = { env, waitUntil: (p) => workerCtx.waitUntil(p) };   // what data.js expects
+  const origin = new URL(request.url).origin;
+  // Keep Google Calendar in step after an edit (in the background; problems show on the Settings screen).
+  const calSync = (post) => workerCtx.waitUntil(gcal.syncQuietly(env, () => gcal.syncPost(env, post, origin)));
+  const calRemove = (id) => workerCtx.waitUntil(gcal.syncQuietly(env, () => gcal.removePost(env, id)));
   const db = env.PLANNER_DB;
   if (!db) return bad("The planner database isn't connected yet.", 503);
   await ensureSchema(db);
@@ -152,9 +170,17 @@ export async function handleApi(request, env, workerCtx, path, user, source = "a
 
   if (seg[0] === "me") return json({ email: user, uploads: !!env.PHOTOS });
 
+  if (seg[0] === "calendar") {
+    if (!seg[1] && m === "GET") return json(await gcal.status(env));
+    if (seg[1] === "calendars" && m === "GET") return json({ calendars: await gcal.listCalendars(env) });
+    if (!seg[1] && m === "POST") { const b = await request.json(); if (!b.calendarId) return bad("Choose a calendar"); await gcal.chooseCalendar(env, String(b.calendarId), b.calendarName); return json(await gcal.status(env)); }
+    if (seg[1] === "sync" && m === "POST") return json(await gcal.syncMany(env, await loadPosts(db), origin));
+    if (seg[1] === "nudge" && m === "POST") return json(await gcal.weeklyNudge(env, await animalsWithStats(ctx, db), origin));
+    if (!seg[1] && m === "DELETE") { await gcal.disconnect(env); return json({ connected: false }); }
+  }
+
   if (seg[0] === "animals" && m === "GET") {
-    const [list, stats] = await Promise.all([allAnimals(ctx), animalStats(db)]);
-    list.forEach((a) => Object.assign(a, stats[a.id] || { posts: 0, lastPosted: null, nextPlanned: null }));
+    const list = await animalsWithStats(ctx, db);
     if (seg[1]) {
       const a = list.find((x) => x.id === seg[1]);
       const posts = await loadPosts(db, "WHERE id IN (SELECT post_id FROM post_animals WHERE animal_id = ?)", [seg[1]]);
@@ -175,7 +201,9 @@ export async function handleApi(request, env, workerCtx, path, user, source = "a
     if (!seg[1] && m === "POST") {
       const id = newId();
       await savePost(db, id, clean(await request.json()), user, source, true);
-      return json({ post: (await loadPosts(db, "WHERE id = ?", [id]))[0] }, 201);
+      const created = (await loadPosts(db, "WHERE id = ?", [id]))[0];
+      calSync(created);
+      return json({ post: created }, 201);
     }
     const id = seg[1];
     const existing = (await loadPosts(db, "WHERE id = ?", [id]))[0];
@@ -188,10 +216,13 @@ export async function handleApi(request, env, workerCtx, path, user, source = "a
         fb: Object.assign({}, existing.fb, body.fb || {}), ig: Object.assign({}, existing.ig, body.ig || {}),
       }) : body;
       await savePost(db, id, clean(merged), user, source, false);
-      return json({ post: (await loadPosts(db, "WHERE id = ?", [id]))[0] });
+      const updated = (await loadPosts(db, "WHERE id = ?", [id]))[0];
+      calSync(updated);
+      return json({ post: updated });
     }
     if (!seg[2] && m === "DELETE") {
       await db.batch([db.prepare("DELETE FROM post_animals WHERE post_id = ?").bind(id), db.prepare("DELETE FROM posts WHERE id = ?").bind(id)]);
+      calRemove(id);
       return json({ deleted: id });
     }
     // Mark a channel as posted (or not): { channel: "fb" | "ig", posted: true | false, at?: ISO time }
@@ -202,7 +233,9 @@ export async function handleApi(request, env, workerCtx, path, user, source = "a
       next[c].postedAt = b.posted === false ? null : b.at || nowIso();
       if (b.posted === false && next[c].status === "posted") next[c].status = null;
       await savePost(db, id, clean(next), user, source, false);
-      return json({ post: (await loadPosts(db, "WHERE id = ?", [id]))[0] });
+      const marked = (await loadPosts(db, "WHERE id = ?", [id]))[0];
+      calSync(marked);
+      return json({ post: marked });
     }
   }
 

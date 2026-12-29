@@ -1,6 +1,6 @@
 // Everything under /planner: sign-in, the app (behind Google login) and its API.
-import { BASE, configured, sessionUser, login, callback, logout, page } from "./auth.js";
-import { handleApi } from "./api.js";
+import { BASE, configured, sessionUser, login, callback, logout, page, calendarConnect } from "./auth.js";
+import { handleApi, runWeekly } from "./api.js";
 
 const MANIFEST = {
   name: "RR Social Planner", short_name: "RR Planner", start_url: BASE + "/", scope: BASE + "/", id: BASE + "/",
@@ -19,6 +19,12 @@ export async function handlePlanner(request, env, ctx, serveStatic) {
   if (path === BASE + "/auth/login") return login(request, env);
   if (path === BASE + "/auth/callback") return callback(request, env);
   if (path === BASE + "/auth/logout") return logout();
+  // Monday nudge, called by the small scheduled worker (worker/cron.js) with the shared CRON_KEY.
+  if (path === BASE + "/cron/weekly" && request.method === "POST") {
+    if (!env.CRON_KEY || request.headers.get("x-cron-key") !== env.CRON_KEY) return new Response("Forbidden", { status: 403 });
+    try { return new Response(JSON.stringify(await runWeekly(env, ctx, "https://animals.redemptionrescueinc.com")), { headers: { "Content-Type": "application/json" } }); }
+    catch (e) { return new Response(JSON.stringify({ error: e.message }), { status: 500, headers: { "Content-Type": "application/json" } }); }
+  }
   if (path === BASE + "/signed-out") return page("Signed out", "See you next time!", true);
 
   const user = await sessionUser(request, env);
@@ -27,6 +33,7 @@ export async function handlePlanner(request, env, ctx, serveStatic) {
     try { return await handleApi(request, env, ctx, path.slice((BASE + "/api").length), user); }
     catch (e) { return new Response(JSON.stringify({ error: "Something went wrong: " + (e && e.message || e) }), { status: 500, headers: { "Content-Type": "application/json" } }); }
   }
+  if (path === BASE + "/auth/calendar") return user ? calendarConnect(request, env) : Response.redirect(url.origin + BASE + "/auth/login?next=" + encodeURIComponent(BASE + "/settings"), 302);
   if (!user) return page("RR Social Planner", "Plan and track posts for our animals. Sign in with your Redemption Rescue or personal Google account.", true);
   // The app itself: one page; the browser handles views like /planner/posts/123 (all served the same shell).
   const shell = serveStatic("planner/app/index.html");

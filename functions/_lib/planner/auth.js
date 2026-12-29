@@ -2,6 +2,8 @@
 // session cookie. Needs GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and SESSION_SECRET on the Pages project.
 // PLANNER_USERS (optional) is a comma-separated list of allowed emails; otherwise DEFAULT_USERS.
 
+import { CAL_SCOPES, saveConnection } from "./gcal.js";
+
 const DEFAULT_USERS = ["eric.sickels@gmail.com", "eric.s@redemptionrescueinc.com"];
 const COOKIE = "rrp_session";
 const SESSION_DAYS = 30;
@@ -69,12 +71,44 @@ export async function login(request, env) {
   });
 }
 
+// Connect Google Calendar (for an already signed-in planner user): asks for calendar access and a refresh token.
+export async function calendarConnect(request, env) {
+  const url = new URL(request.url);
+  const state = b64url(crypto.getRandomValues(new Uint8Array(18)));
+  const q = new URLSearchParams({
+    client_id: env.GOOGLE_CLIENT_ID, redirect_uri: redirectUri(url), response_type: "code", scope: CAL_SCOPES,
+    access_type: "offline", prompt: "consent select_account", include_granted_scopes: "true", state,
+  });
+  return new Response(null, {
+    status: 302,
+    headers: [["Location", "https://accounts.google.com/o/oauth2/v2/auth?" + q], ["Set-Cookie", cookie("rrp_state", state + "|" + BASE + "/settings|cal", 600)]],
+  });
+}
+
+async function calendarCallback(request, env, code) {
+  const url = new URL(request.url);
+  if (!(await sessionUser(request, env))) return page("Sign in first", "Sign in to the planner, then connect Google Calendar from Settings.", true);
+  const tok = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: redirectUri(url), grant_type: "authorization_code" }),
+  }).then((r) => r.json()).catch(() => ({}));
+  const scopes = String(tok.scope || "");
+  if (!tok.refresh_token || !scopes.includes("calendar.events")) {
+    return new Response(null, { status: 302, headers: [["Location", BASE + "/settings?calendar=" + (tok.refresh_token ? "noaccess" : "failed")], ["Set-Cookie", cookie("rrp_state", "", 0)]] });
+  }
+  let email = "";
+  try { email = String(JSON.parse(new TextDecoder().decode(fromB64url(tok.id_token.split(".")[1]))).email || "").toLowerCase(); } catch (e) {}
+  await saveConnection(env, tok.refresh_token, email);
+  return new Response(null, { status: 302, headers: [["Location", BASE + "/settings?calendar=connected"], ["Set-Cookie", cookie("rrp_state", "", 0)]] });
+}
+
 export async function callback(request, env) {
   const url = new URL(request.url);
-  const [state, next] = (cookies(request).rrp_state || "").split("|");
+  const [state, next, mode] = (cookies(request).rrp_state || "").split("|");
   if (!state || state !== url.searchParams.get("state")) return page("Sign-in expired", "Please try signing in again.", true);
   const code = url.searchParams.get("code");
-  if (!code) return page("Sign-in cancelled", "No problem. You can try again any time.", true);
+  if (!code) return mode === "cal" ? new Response(null, { status: 302, headers: { Location: BASE + "/settings?calendar=cancelled" } }) : page("Sign-in cancelled", "No problem. You can try again any time.", true);
+  if (mode === "cal") return calendarCallback(request, env, code);
   const tok = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: redirectUri(url), grant_type: "authorization_code" }),
