@@ -39,7 +39,7 @@ function photoList(a, uploads, origin) {
     .concat((uploads || []).map((u) => ({ photoId: "up:" + u.id, url: origin + "/planner/api/uploads/" + u.id + "/file", source: "Uploaded" })));
 }
 function postSummary(p, full) {
-  const ch = (c) => (p[c].on ? Object.assign({ status: p[c].status, scheduledAt: local(p[c].at), scheduledAtISO: p[c].at, postedAt: local(p[c].postedAt) },
+  const ch = (c) => (p[c].on ? Object.assign({ status: p[c].status, scheduledInMeta: p[c].viaScheduler || undefined, scheduledAt: local(p[c].at), scheduledAtISO: p[c].at, postedAt: local(p[c].postedAt) },
     full ? { text: p[c].text } : { textPreview: (p[c].text || "").slice(0, 160) }) : null);
   return { id: p.id, title: p.title || null, subjectType: p.subjectType, animals: p.animals.map((a) => a.name), animalIds: p.animals.map((a) => a.id), event: p.eventTitle,
     status: p.status, when: local(p.when), facebook: ch("fb"), instagram: ch("ig") && Object.assign(ch("ig"), { song: p.ig.song ? p.ig.song.title + (p.ig.song.artist ? " – " + p.ig.song.artist : "") : null }),

@@ -28,7 +28,9 @@ const bad = (msg, status = 400) => json({ error: msg }, status);
 const nowIso = () => new Date().toISOString();
 const newId = () => crypto.randomUUID();
 const CHANNELS = ["fb", "ig"];
-const STATUSES = ["draft", "scheduled", "posted", "skipped"];
+// Channel statuses. "queued" = scheduled in Meta's own scheduler: posted_at is kept equal to the planned time, and
+// once that time passes the channel reads as posted (with viaScheduler: true).
+const STATUSES = ["draft", "scheduled", "queued", "posted", "skipped"];
 
 // ---------- animals (from the website's live data) ----------
 function normalize(a, group, fosters) {
@@ -51,11 +53,11 @@ async function allAnimals(ctx) {
 // Per-animal post stats: last time actually posted (either channel), next planned, number of posts.
 async function animalStats(db) {
   const { results } = await db.prepare(`SELECT pa.animal_id AS id, COUNT(*) AS posts,
-      MAX(max(COALESCE(p.fb_posted_at, ''), COALESCE(p.ig_posted_at, ''))) AS last_posted
-    FROM post_animals pa JOIN posts p ON p.id = pa.post_id GROUP BY pa.animal_id`).all();
+      MAX(max(CASE WHEN p.fb_posted_at <= ?1 THEN p.fb_posted_at ELSE '' END, CASE WHEN p.ig_posted_at <= ?1 THEN p.ig_posted_at ELSE '' END)) AS last_posted
+    FROM post_animals pa JOIN posts p ON p.id = pa.post_id GROUP BY pa.animal_id`).bind(nowIso()).all();
   const { results: next } = await db.prepare(`SELECT pa.animal_id AS id, MIN(t) AS next_planned FROM post_animals pa JOIN (
-      SELECT id, fb_at AS t FROM posts WHERE fb_on = 1 AND fb_status = 'scheduled' AND fb_at >= ?1
-      UNION ALL SELECT id, ig_at AS t FROM posts WHERE ig_on = 1 AND ig_status = 'scheduled' AND ig_at >= ?1) s ON s.id = pa.post_id
+      SELECT id, fb_at AS t FROM posts WHERE fb_on = 1 AND fb_status IN ('scheduled', 'queued') AND fb_at >= ?1
+      UNION ALL SELECT id, ig_at AS t FROM posts WHERE ig_on = 1 AND ig_status IN ('scheduled', 'queued') AND ig_at >= ?1) s ON s.id = pa.post_id
     GROUP BY pa.animal_id`).bind(nowIso()).all();
   const out = {};
   results.forEach((r) => { out[r.id] = { posts: r.posts, lastPosted: r.last_posted || null, nextPlanned: null }; });
@@ -65,7 +67,15 @@ async function animalStats(db) {
 
 // ---------- posts ----------
 function rowToPost(r, animals) {
-  const ch = (c) => ({ on: !!r[c + "_on"], text: r[c + "_text"] || "", at: r[c + "_at"] || null, postedAt: r[c + "_posted_at"] || null, status: r[c + "_status"] });
+  const now = nowIso();
+  const ch = (c) => {
+    const x = { on: !!r[c + "_on"], text: r[c + "_text"] || "", at: r[c + "_at"] || null, postedAt: r[c + "_posted_at"] || null, status: r[c + "_status"], viaScheduler: false };
+    if (x.status === "queued") {
+      x.viaScheduler = true;
+      if (x.at && x.at <= now) { x.status = "posted"; x.postedAt = x.at; } else x.postedAt = null;   // not out yet
+    }
+    return x;
+  };
   const p = {
     id: r.id, title: r.title || "", subjectType: r.subject_type, eventId: r.event_id || null, eventTitle: r.event_title || null,
     animals: animals || [], photos: JSON.parse(r.photos || "[]"), video: !!r.video, videoNote: r.video_note || "", notes: r.notes || "",
@@ -84,6 +94,7 @@ function overall(p) {
   if (!on.length) return "draft";
   if (on.every((c) => c.status === "skipped")) return "skipped";
   if (on.every((c) => c.status === "posted" || c.status === "skipped")) return "posted";
+  if (on.every((c) => ["posted", "queued", "skipped"].includes(c.status))) return "queued";
   if (on.some((c) => c.status === "posted")) return "partly_posted";
   if (on.some((c) => c.status === "scheduled")) return "scheduled";
   return "draft";
@@ -113,7 +124,8 @@ function clean(body) {
   for (const c of CHANNELS) {
     const b = body[c] || {};
     const ch = { on: !!b.on, text: s(b.text, 5000) || "", at: iso(b.at), postedAt: iso(b.postedAt), status: STATUSES.includes(b.status) ? b.status : null };
-    if (ch.postedAt) ch.status = "posted";
+    if ((ch.status === "queued" || b.viaScheduler) && ch.status !== "skipped" && ch.at) { ch.status = "queued"; ch.postedAt = ch.at; }   // follows the planned time
+    else if (ch.postedAt) ch.status = "posted";
     else if (ch.status !== "skipped") ch.status = ch.at ? "scheduled" : "draft";
     if (c === "ig") ch.song = b.song && (b.song.title || b.song.artist) ? { title: s(b.song.title, 200), artist: s(b.song.artist, 200), url: s(b.song.url, 500), artwork: s(b.song.artwork, 500), preview: s(b.song.preview, 500) } : null;
     p[c] = ch;
@@ -232,13 +244,18 @@ export async function handleApi(request, env, workerCtx, path, user, source = "a
       calRemove(id);
       return json({ deleted: id });
     }
-    // Mark a channel as posted (or not): { channel: "fb" | "ig", posted: true | false, at?: ISO time }
+    // Mark a channel as posted (or not): { channel: "fb" | "ig", posted: true | false, at?: ISO time,
+    //   scheduled?: true = queued in Meta's scheduler for the planned time (or for "at", which then becomes the planned time) }
     if (seg[2] === "posted" && m === "POST") {
       const b = await request.json(), c = b.channel;
       if (!CHANNELS.includes(c)) return bad("channel must be fb or ig");
       const next = JSON.parse(JSON.stringify(existing));
-      next[c].postedAt = b.posted === false ? null : b.at || nowIso();
-      if (b.posted === false && next[c].status === "posted") next[c].status = null;
+      if (b.posted === false) { next[c].postedAt = null; next[c].viaScheduler = false; if (["posted", "queued"].includes(next[c].status)) next[c].status = null; }
+      else if (b.scheduled) {
+        const at = b.at || next[c].at;
+        if (!at) return bad("Give the post a planned time first.");
+        Object.assign(next[c], { at, status: "queued", viaScheduler: true, postedAt: null });
+      } else Object.assign(next[c], { postedAt: b.at || nowIso(), status: "posted", viaScheduler: false });
       await savePost(db, id, clean(next), user, source, false);
       const marked = (await loadPosts(db, "WHERE id = ?", [id]))[0];
       calSync(marked);

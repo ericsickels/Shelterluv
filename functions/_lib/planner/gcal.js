@@ -108,11 +108,12 @@ export function desiredEvents(p, origin) {
   const groups = on.length === 2 && chanTime(p, "fb") === chanTime(p, "ig") ? [{ key: "bo", chans: on }] : on.map((c) => ({ key: c, chans: [c] }));
   return groups.map((g) => {
     const at = chanTime(p, g.chans[0]), done = g.chans.every((c) => p[c].postedAt);
+    const queued = !done && g.chans.every((c) => p[c].postedAt || p[c].status === "queued");
     const link = origin + "/planner/posts/" + p.id;
-    const lines = [done ? "✅ Posted" : "Planned post", ""];
+    const lines = [done ? "✅ Posted" : queued ? "⏱ Scheduled in Meta — it'll go out on its own" : "Planned post", ""];
     g.chans.forEach((c) => {
       const t = (p[c].text || "").trim();
-      lines.push((c === "fb" ? "Facebook" : "Instagram") + (p[c].postedAt ? " (posted)" : "") + ":", t ? (t.length > 600 ? t.slice(0, 600) + "…" : t) : "(no text yet)", "");
+      lines.push((c === "fb" ? "Facebook" : "Instagram") + (p[c].postedAt ? " (posted)" : p[c].status === "queued" ? " (scheduled in Meta)" : "") + ":", t ? (t.length > 600 ? t.slice(0, 600) + "…" : t) : "(no text yet)", "");
     });
     if (g.chans.includes("ig") && p.ig.song && p.ig.song.title) lines.push("🎵 " + p.ig.song.title + (p.ig.song.artist ? " – " + p.ig.song.artist : ""), "");
     if (p.video) lines.push("🎬 Uses a video" + (p.videoNote ? ": " + p.videoNote : ""), "");
@@ -120,7 +121,7 @@ export function desiredEvents(p, origin) {
     return {
       key: g.key,
       body: {
-        summary: (done ? "✅ " : "") + subject(p) + " · " + g.chans.map((c) => CH[c]).join(" + "),
+        summary: (done ? "✅ " : queued ? "⏱ " : "") + subject(p) + " · " + g.chans.map((c) => CH[c]).join(" + "),
         description: lines.join("\n"),
         start: { dateTime: at }, end: { dateTime: new Date(new Date(at).getTime() + 30 * 60000).toISOString() },
         transparency: "transparent", status: "confirmed",

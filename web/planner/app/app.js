@@ -41,12 +41,17 @@
     return '<span class="since ' + (d > 21 ? "old" : d > 10 ? "mid" : "recent") + '">Posted ' + (d === 0 ? "today" : d === 1 ? "yesterday" : d + " days ago") + "</span>";
   }
   var AI_NAME = { chatgpt: "ChatGPT", claude: "Claude" };
-  var STATUS_LABEL = { draft: "Draft", scheduled: "Scheduled", posted: "Posted", partly_posted: "Partly posted", skipped: "Skipped" };
+  var STATUS_LABEL = { draft: "Draft", scheduled: "Scheduled", queued: "Queued in Meta", posted: "Posted", partly_posted: "Partly posted", skipped: "Skipped" };
+  var CH_NAME = { fb: "Facebook", ig: "Instagram" };
+  // A channel is handled once it's posted or queued in Meta's scheduler.
+  function handled(ch) { return !!ch.postedAt || ch.status === "queued"; }
+  function queuedFuture(ch) { return ch.status === "queued" && !ch.postedAt; }
+  var META_WARN = "Also change it in Meta Business Suite: it's queued there for the old time.";
   function isOverdue(p) { return (p.status === "scheduled" || p.status === "partly_posted") && [p.fb, p.ig].some(function (c) { return c.on && c.status === "scheduled" && c.at && new Date(c.at) < new Date(); }); }
   function statusPill(p) { return isOverdue(p) ? '<span class="pill overdue">Overdue</span>' : '<span class="pill ' + p.status + '">' + STATUS_LABEL[p.status] + "</span>"; }
   function chBadges(p) {
     return ["fb", "ig"].filter(function (c) { return p[c].on; }).map(function (c) {
-      return '<span class="ch ' + c + (p[c].status === "posted" ? " done" : "") + '" title="' + (c === "fb" ? "Facebook" : "Instagram") + ": " + STATUS_LABEL[p[c].status] + '">' + (c === "fb" ? "FB" : "IG") + "</span>";
+      return '<span class="ch ' + c + (p[c].status === "posted" ? " done" : p[c].status === "queued" ? " queued" : "") + '" title="' + (c === "fb" ? "Facebook" : "Instagram") + ": " + STATUS_LABEL[p[c].status] + '">' + (c === "fb" ? "FB" : "IG") + "</span>";
     }).join(" ") || '<span class="ch off">No channel</span>';
   }
   function subjectLabel(p) {
@@ -158,7 +163,7 @@
     if (u.postChannel === "ig" && !p.ig.on) return false;
     if (u.postChannel === "both" && !(p.fb.on && p.ig.on)) return false;
     var f = u.postFilter;
-    if (f === "upcoming" && !((p.status === "scheduled" || p.status === "partly_posted" || p.status === "draft") && (!p.when || new Date(p.when).getTime() >= today0() || isOverdue(p)))) return false;
+    if (f === "upcoming" && !((p.status === "scheduled" || p.status === "queued" || p.status === "partly_posted" || p.status === "draft") && (!p.when || new Date(p.when).getTime() >= today0() || isOverdue(p)))) return false;
     if (f === "drafts" && p.status !== "draft") return false;
     if (f === "posted" && p.status !== "posted") return false;
     if (f === "overdue" && !isOverdue(p)) return false;
@@ -169,7 +174,7 @@
     return true;
   }
   function sortPosts(list) {
-    var s = S.ui.postSort, rank = { draft: 0, scheduled: 1, partly_posted: 2, posted: 3, skipped: 4 };
+    var s = S.ui.postSort, rank = { draft: 0, scheduled: 1, partly_posted: 2, queued: 3, posted: 4, skipped: 5 };
     var w = function (p) { return p.when ? new Date(p.when).getTime() : Infinity; };
     return list.sort(function (a, b) {
       if (s === "when") return w(a) - w(b);
@@ -360,9 +365,12 @@
     }
     function chanStatus(c) {
       var ch = P[c];
-      if (ch.postedAt) return '<span class="pill posted">Posted ' + esc(fmtWhen(ch.postedAt)) + '</span><button type="button" class="btn small" data-unpost="' + c + '">Not posted yet</button>';
+      if (ch.postedAt) return '<span class="pill posted">Posted ' + esc(fmtWhen(ch.postedAt)) + (ch.viaScheduler ? " · via Meta" : "") + '</span><button type="button" class="btn small" data-unpost="' + c + '">Not posted yet</button>';
+      if (ch.status === "queued") return '<span class="pill queued">⏱ Queued in Meta for ' + esc(fmtWhen(ch.at)) + '</span><button type="button" class="btn small" data-unpost="' + c + '">Not scheduled yet</button>';
       if (ch.status === "skipped") return '<span class="pill skipped">Skipped</span><button type="button" class="btn small" data-unskip="' + c + '">Un-skip</button>';
-      return '<button type="button" class="btn small" data-post="' + c + '">Mark as posted</button><button type="button" class="btn small" data-skip="' + c + '">Skip this channel</button>';
+      return '<button type="button" class="btn small" data-post="' + c + '">✅ Posted now</button>' +
+        (ch.at && new Date(ch.at) > new Date() ? '<button type="button" class="btn small" data-queue="' + c + '">⏱ Scheduled in Meta</button>' : "") +
+        '<button type="button" class="btn small" data-skip="' + c + '">Skip this channel</button>';
     }
     function renderSubject() {
       var box = $("#subjbody");
@@ -513,8 +521,9 @@
         var rp = e.target.closest("[data-rmp]"); if (rp) { P.photos.splice(+rp.getAttribute("data-rmp"), 1); mark(); return renderPhotos(); }
         var ps = e.target.closest("[data-src]"); if (ps) { pickerSource = ps.getAttribute("data-src"); return renderPhotos(); }
         var c;
-        if ((c = e.target.closest("[data-post]"))) { c = c.getAttribute("data-post"); P[c].postedAt = new Date().toISOString(); P[c].status = "posted"; mark(); return render(); }
-        if ((c = e.target.closest("[data-unpost]"))) { c = c.getAttribute("data-unpost"); P[c].postedAt = null; P[c].status = null; mark(); return render(); }
+        if ((c = e.target.closest("[data-post]"))) { c = c.getAttribute("data-post"); P[c].postedAt = new Date().toISOString(); P[c].status = "posted"; P[c].viaScheduler = false; mark(); return render(); }
+        if ((c = e.target.closest("[data-queue]"))) { c = c.getAttribute("data-queue"); P[c].postedAt = null; P[c].status = "queued"; P[c].viaScheduler = true; mark(); return render(); }
+        if ((c = e.target.closest("[data-unpost]"))) { c = c.getAttribute("data-unpost"); P[c].postedAt = null; P[c].status = null; P[c].viaScheduler = false; mark(); return render(); }
         if ((c = e.target.closest("[data-skip]"))) { c = c.getAttribute("data-skip"); P[c].status = "skipped"; mark(); return render(); }
         if ((c = e.target.closest("[data-unskip]"))) { c = c.getAttribute("data-unskip"); P[c].status = null; mark(); return render(); }
       });
@@ -527,8 +536,9 @@
       if (!P.fb.on && !P.ig.on) return toast("Choose Facebook, Instagram, or both.");
       if (P.fb.on && P.ig.on && sameTime) P.ig.at = P.fb.at;
       var btn = $("#psave"); btn.disabled = true; btn.textContent = "Saving…";
+      var moved = id && ["fb", "ig"].some(function (c) { return P[c].on && queuedFuture(P[c]) && orig[c].status === "queued" && orig[c].at !== P[c].at; });
       (id ? api("PUT", "/posts/" + id, P) : api("POST", "/posts", P)).then(function (d) {
-        upsertPost(d.post); dirty = false; toast("Saved");
+        upsertPost(d.post); dirty = false; toast(moved ? "Saved. " + META_WARN : "Saved");
         refreshAnimals();
         if (!id) go(BASE + "/posts/" + d.post.id, true); else viewEditor(id);
       }).catch(function (e) { fail(e); btn.disabled = false; btn.textContent = "Save"; });
@@ -541,14 +551,16 @@
     var p = S.posts.find(function (x) { return x.id === id; });
     if (!p) { view.innerHTML = '<p class="empty">Post not found.</p>'; return; }
     var chans = ["fb", "ig"].filter(function (c) { return p[c].on; });
-    var cur = viewReady.cur && chans.indexOf(viewReady.cur) >= 0 ? viewReady.cur : (chans.find(function (c) { return !p[c].postedAt; }) || chans[0]);
+    var cur = viewReady.cur && chans.indexOf(viewReady.cur) >= 0 ? viewReady.cur : (chans.find(function (c) { return !handled(p[c]); }) || chans[0]);
     viewReady.cur = cur;
     var ch = p[cur], name = cur === "fb" ? "Facebook" : "Instagram";
     var openUrl = cur === "fb" ? "https://www.facebook.com/" : (/iPhone|iPad|Android/.test(navigator.userAgent) ? "instagram://library" : "https://www.instagram.com/");
     view.innerHTML = '<div class="pagehead"><div><h1>Ready to post</h1><div class="muted">' + esc(postTitle(p)) + " · " + esc(fmtWhen(ch.at)) + "</div></div>" +
         '<a class="btn" href="' + BASE + "/posts/" + p.id + '" data-nav>Edit post</a></div>' +
-      (chans.length > 1 ? '<div class="ready-tabs">' + chans.map(function (c) { return '<button class="' + c + (c === cur ? " on" : "") + '" data-ch="' + c + '">' + (c === "fb" ? "Facebook" : "Instagram") + (p[c].postedAt ? " ✓" : "") + "</button>"; }).join("") + "</div>" : "") +
-      (ch.postedAt ? '<div class="postedbox"><span>✓ Posted to ' + name + " " + esc(fmtWhen(ch.postedAt)) + '</span><button class="btn small" id="unpost">Undo</button></div>' : "") +
+      (chans.length > 1 ? '<div class="ready-tabs">' + chans.map(function (c) { return '<button class="' + c + (c === cur ? " on" : "") + '" data-ch="' + c + '">' + (c === "fb" ? "Facebook" : "Instagram") + (p[c].postedAt ? " ✓" : p[c].status === "queued" ? " ⏱" : "") + "</button>"; }).join("") + "</div>" : "") +
+      (ch.postedAt ? '<div class="postedbox"><span>✓ Posted to ' + name + " " + esc(fmtWhen(ch.postedAt)) + (ch.viaScheduler ? " · via Meta's scheduler" : "") + '</span><span class="row"><button class="btn small" id="chtime">Change time</button><button class="btn small" id="unpost">Undo</button></span></div>' :
+        ch.status === "queued" ? '<div class="postedbox queued"><span>⏱ Scheduled in Meta for ' + esc(fmtWhen(ch.at)) + '<small>It counts as posted at that time. Nothing else to do.</small></span><span class="row"><button class="btn small" id="chtime">Change time</button><button class="btn small" id="unpost">Undo</button></span></div>' : "") +
+      '<div id="timebox"></div>' +
       '<h2>1. Photos (' + p.photos.length + ")</h2>" +
       (p.photos.length ? '<div class="bigbtns"><button class="btn primary" id="saveall">' + (navigator.canShare ? "Save photos to my phone" : "Download photos") + "</button></div>" +
         '<div class="ready-photos">' + p.photos.map(function (ph, i) { return '<a href="' + esc(photoDownloadSrc(ph)) + '" target="_blank" rel="noopener"><img src="' + esc(photoSrc(ph)) + '" alt=""><span>' + (i + 1) + "</span></a>"; }).join("") + "</div>" +
@@ -559,7 +571,11 @@
       (cur === "ig" && ch.song ? '<h2>3. Song</h2><div class="chosen-song">' + (ch.song.artwork ? '<img src="' + esc(ch.song.artwork) + '" alt="">' : "🎵") + '<div class="grow"><b>' + esc(ch.song.title) + "</b><br><span class=\"muted\">" + esc(ch.song.artist || "") + '</span></div><button class="btn small" id="copysong">Copy</button></div>' : "") +
       "<h2>" + (cur === "ig" && ch.song ? "4" : "3") + ". Post it</h2>" +
       '<div class="bigbtns"><a class="btn" href="' + openUrl + '" target="_blank" rel="noopener">Open ' + name + "</a>" +
-        (ch.postedAt ? "" : '<button class="btn primary" id="markposted">Mark as posted</button>') + "</div>";
+        "</div>" +
+      (handled(ch) ? "" : '<div class="markbox"><div class="muted">When it\'s done, tell the planner how:</div><div class="bigbtns">' +
+        '<button class="btn primary" id="markposted">✅ I just posted it</button>' +
+        (ch.at && new Date(ch.at) > new Date() ? '<button class="btn primary alt" id="markqueued">⏱ I scheduled it in Meta for ' + esc(fmtWhen(ch.at)) + "</button>" : "") +
+        '<button class="btn" id="markother">Posted or scheduled for another time…</button></div></div>');
 
     var copy = function (text, what) {
       (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(function () { toast(what + " copied"); }).catch(function () {
@@ -569,10 +585,36 @@
     view.onclick = function (e) { var b = e.target.closest("[data-ch]"); if (b) { viewReady.cur = b.getAttribute("data-ch"); viewReady(id); } };
     var ct = $("#copytext"); if (ct) ct.onclick = function () { copy(ch.text, name + " text"); };
     var cs = $("#copysong"); if (cs) cs.onclick = function () { copy(ch.song.title + (ch.song.artist ? " – " + ch.song.artist : ""), "Song"); };
-    var setPosted = function (posted) {
-      api("POST", "/posts/" + p.id + "/posted", { channel: cur, posted: posted }).then(function (d) { upsertPost(d.post); refreshAnimals(); toast(posted ? "Marked as posted 🎉" : "Marked as not posted"); viewReady(id); }).catch(fail);
+    var setPosted = function (posted, opts) {
+      opts = opts || {};
+      api("POST", "/posts/" + p.id + "/posted", { channel: cur, posted: posted, scheduled: !!opts.scheduled, at: opts.at || undefined }).then(function (d) {
+        upsertPost(d.post); refreshAnimals();
+        var c2 = d.post[cur];
+        toast(!posted ? "Marked as not posted" : c2.status === "queued" ? "Queued for " + fmtWhen(c2.at) + " ⏱" + (opts.moved ? ". " + META_WARN : "") : "Marked as posted 🎉");
+        viewReady(id);
+      }).catch(fail);
+    };
+    // Pick a time: posted at a time that's passed, or scheduled in Meta for a future time.
+    var timePicker = function (startIso, keepQueued) {
+      var box = $("#timebox");
+      box.innerHTML = '<div class="panel timepick"><label class="field"><span>' + (keepQueued ? "Scheduled in Meta for" : "When did it go out, or when is it scheduled for?") + '</span>' +
+        '<input type="datetime-local" id="tpick" value="' + esc(toLocalInput(startIso || new Date().toISOString())) + '"></label>' +
+        '<div class="muted" id="tnote" style="font-size:.88em;margin:6px 0 10px"></div><div class="row"><button class="btn primary" id="tsave">Save</button><button class="btn" id="tcancel">Cancel</button></div></div>';
+      var inp = $("#tpick"), note = $("#tnote");
+      var upd = function () { var t = fromLocalInput(inp.value), fut = t && new Date(t) > new Date(); note.textContent = !t ? "" : fut ? "In the future, so it'll be saved as scheduled in Meta, and count as posted then." : "In the past, so it'll be saved as posted at that time."; };
+      inp.oninput = upd; upd();
+      $("#tcancel").onclick = function () { box.innerHTML = ""; };
+      $("#tsave").onclick = function () {
+        var t = fromLocalInput(inp.value); if (!t) return toast("Pick a date and time");
+        var fut = new Date(t) > new Date();
+        setPosted(true, { at: t, scheduled: fut, moved: fut && queuedFuture(ch) && t !== ch.at });
+      };
+      inp.focus();
     };
     var mp = $("#markposted"); if (mp) mp.onclick = function () { setPosted(true); };
+    var mq = $("#markqueued"); if (mq) mq.onclick = function () { setPosted(true, { scheduled: true }); };
+    var mo = $("#markother"); if (mo) mo.onclick = function () { timePicker(ch.at, false); };
+    var chg = $("#chtime"); if (chg) chg.onclick = function () { timePicker(ch.postedAt || ch.at, queuedFuture(ch)); };
     var un = $("#unpost"); if (un) un.onclick = function () { setPosted(false); };
     var sa = $("#saveall");
     if (sa) sa.onclick = function () {
@@ -637,21 +679,22 @@
     out.forEach(function (it, i) {
       it.i = i;
       it.done = it.chans.every(function (c) { return it.p[c].postedAt; });
-      it.late = !it.done && it.at < new Date();
+      it.queued = !it.done && it.chans.every(function (c) { return handled(it.p[c]); });
+      it.late = !it.done && !it.queued && it.at < new Date();
     });
     return out.sort(function (a, b) { return a.at - b.at; });
   }
-  function itemClass(it) { return "citem" + (it.done ? " done" : it.late ? " late" : it.p.status === "draft" ? "" : " sched") + (finePointer && !it.done ? " drag" : ""); }
+  function itemClass(it) { return "citem" + (it.done ? " done" : it.queued ? " queued" : it.late ? " late" : it.p.status === "draft" ? "" : " sched") + (finePointer && !it.done ? " drag" : ""); }
   function itemThumb(it) { var ph = it.p.photos[0]; return ph ? '<img src="' + esc(photoSrc(ph)) + '" alt="" loading="lazy">' : ""; }
   function itemBadges(it) { return it.chans.map(function (c) { return '<b class="cdot ' + c + '">' + (c === "fb" ? "FB" : "IG") + "</b>"; }).join(""); }
   function itemChip(it, withTime) {
     return '<div class="' + itemClass(it) + '" data-item="' + it.i + '"' + (finePointer && !it.done ? ' draggable="true"' : "") + ">" + itemThumb(it) +
-      '<span class="ctext">' + (withTime ? '<small>' + esc(timeLabel(it.at)) + "</small> " : "") + esc(subjectLabel(it.p)) + "</span>" + itemBadges(it) + (it.done ? '<span class="ccheck">✓</span>' : "") + "</div>";
+      '<span class="ctext">' + (withTime ? '<small>' + esc(timeLabel(it.at)) + "</small> " : "") + esc(subjectLabel(it.p)) + "</span>" + itemBadges(it) + (it.done ? '<span class="ccheck">✓</span>' : it.queued ? '<span class="ccheck">⏱</span>' : "") + "</div>";
   }
   function agendaRow(it) {
     return '<div class="arow ' + itemClass(it).replace("citem", "") + '" data-item="' + it.i + '"><div class="atime">' + esc(timeLabel(it.at)) + "</div>" +
       (it.p.photos[0] ? '<img src="' + esc(photoSrc(it.p.photos[0])) + '" alt="" loading="lazy">' : '<div class="noimg">📝</div>') +
-      '<div class="grow"><b>' + esc(postTitle(it.p)) + '</b><div class="pmeta">' + itemBadges(it) + " " + (it.done ? '<span class="pill posted">Posted</span>' : it.late ? '<span class="pill overdue">Overdue</span>' : statusPill(it.p)) + "</div></div></div>";
+      '<div class="grow"><b>' + esc(postTitle(it.p)) + '</b><div class="pmeta">' + itemBadges(it) + " " + (it.done ? '<span class="pill posted">Posted</span>' : it.queued ? '<span class="pill queued">⏱ Queued in Meta</span>' : it.late ? '<span class="pill overdue">Overdue</span>' : statusPill(it.p)) + "</div></div></div>";
   }
 
   function viewCalendar(q) {
@@ -778,11 +821,13 @@
   }
 
   function reschedule(it, when) {
+    var q = it.chans.some(function (c) { return queuedFuture(it.p[c]); });
+    if (q && !confirm("This post is already scheduled in Meta. Move it here? " + META_WARN)) { if (location.pathname.indexOf(BASE + "/calendar") === 0) viewCalendar(new URLSearchParams(location.search)); return Promise.resolve(); }
     var body = {};
     it.chans.forEach(function (c) { body[c] = { at: when.toISOString() }; });
     return api("PATCH", "/posts/" + it.p.id, body).then(function (d) {
       upsertPost(d.post); refreshAnimals();
-      toast("Moved to " + fmtWhen(when.toISOString()));
+      toast("Moved to " + fmtWhen(when.toISOString()) + (q ? ". Remember to change it in Meta too." : ""));
       if (location.pathname.indexOf(BASE + "/calendar") === 0) viewCalendar(new URLSearchParams(location.search));
     }).catch(fail);
   }
@@ -795,7 +840,7 @@
     wrap.className = "sheet-wrap";
     wrap.innerHTML = '<div class="sheet" role="dialog" aria-modal="true"><button class="sheet-x" aria-label="Close">×</button>' +
       '<div class="row" style="align-items:flex-start;gap:12px">' + thumbs(p) + '<div class="grow"><b style="font-size:1.1em">' + esc(postTitle(p)) + '</b><div class="pmeta">' + itemBadges(it) + " " +
-        (it.done ? '<span class="pill posted">Posted</span>' : it.late ? '<span class="pill overdue">Overdue</span>' : statusPill(p)) + '</div><div class="muted" style="margin-top:4px">' + esc(fmtWhen(it.at.toISOString())) + "</div></div></div>" +
+        (it.done ? '<span class="pill posted">Posted</span>' : it.queued ? '<span class="pill queued">⏱ Queued in Meta</span>' : it.late ? '<span class="pill overdue">Overdue</span>' : statusPill(p)) + '</div><div class="muted" style="margin-top:4px">' + esc(fmtWhen(it.at.toISOString())) + "</div></div></div>" +
       ((p[it.chans[0]].text || "") ? '<div class="pexcerpt" style="white-space:normal;margin:10px 0">' + esc(p[it.chans[0]].text.slice(0, 220)) + (p[it.chans[0]].text.length > 220 ? "…" : "") + "</div>" : "") +
       (it.done ? "" : '<label class="field" style="margin-top:12px"><span>Move ' + (it.chans.length === 2 ? "this post" : (it.chans[0] === "fb" ? "the Facebook post" : "the Instagram post")) + ' to</span><div class="row"><input type="datetime-local" id="smove" class="grow" value="' + esc(toLocalInput(it.at.toISOString())) + '"><button class="btn primary" id="ssave">Move</button></div></label>') +
       '<div class="bigbtns" style="margin:12px 0 0"><a class="btn" href="' + BASE + "/posts/" + p.id + '" data-nav>Edit post</a><a class="btn primary" href="' + BASE + "/posts/" + p.id + '/ready" data-nav>Ready to post</a></div></div>';
