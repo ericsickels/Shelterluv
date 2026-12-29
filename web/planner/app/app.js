@@ -587,10 +587,22 @@
           return ph.src === "upload" ? Promise.reject(new Error("upload")) : fetch(ph.url, { mode: "cors" }).then(asImage);   // straight from Shelterluv
         });
       };
+      // Re-encode every photo as a plain JPEG: iOS "Save Images" can silently drop files in a mixed PNG/JPEG set.
+      var toJpeg = function (b) {
+        if (!window.createImageBitmap) return Promise.resolve(b);
+        return createImageBitmap(b).then(function (bmp) {
+          var k = Math.min(1, 4096 / Math.max(bmp.width, bmp.height)), c = document.createElement("canvas");
+          c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+          var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+          if (bmp.close) bmp.close();
+          return new Promise(function (res) { c.toBlob(function (j) { res(j && j.size > 500 ? j : b); }, "image/jpeg", 0.92); });
+        }).catch(function () { return b; });
+      };
+      var stamp = Date.now().toString(36);
       Promise.all(p.photos.map(function (ph, i) {
-        return getPhoto(ph).then(function (b) {
+        return getPhoto(ph).then(toJpeg).then(function (b) {
           var ext = (b.type.split("/")[1] || "jpg").replace("jpeg", "jpg");
-          return new File([b], (subjectLabel(p).replace(/[^\w]+/g, "-") || "photo") + "-" + (i + 1) + "." + ext, { type: b.type });
+          return new File([b], (subjectLabel(p).replace(/[^\w]+/g, "-") || "photo") + "-" + stamp + "-" + (i + 1) + "." + ext, { type: b.type, lastModified: Date.now() + i });
         }).catch(function () { return null; });
       })).then(function (all) {
         var files = all.filter(Boolean);
