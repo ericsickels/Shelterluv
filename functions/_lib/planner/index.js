@@ -1,6 +1,7 @@
 // Everything under /planner: sign-in, the app (behind Google login) and its API.
 import { BASE, configured, sessionUser, login, callback, logout, page, calendarConnect } from "./auth.js";
 import { handleApi, runWeekly } from "./api.js";
+import { handleGpt, openapi } from "./gpt.js";
 
 const MANIFEST = {
   name: "RR Social Planner", short_name: "RR Planner", start_url: BASE + "/", scope: BASE + "/", id: BASE + "/",
@@ -15,6 +16,9 @@ export async function handlePlanner(request, env, ctx, serveStatic) {
   if (path === BASE + "/manifest.webmanifest") return new Response(JSON.stringify(MANIFEST), { headers: { "Content-Type": "application/manifest+json" } });
   if (path.startsWith(BASE + "/app/")) return serveStatic(path.slice(1)) || new Response("Not found", { status: 404 });
   if (path === BASE + "/privacy") return privacy();
+  // ChatGPT (custom GPT Action): public schema, and key-protected endpoints (functions/_lib/planner/gpt.js)
+  if (path === BASE + "/gpt/openapi.json") return new Response(JSON.stringify(openapi(url.origin), null, 2), { headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } });
+  if (path.startsWith(BASE + "/gpt/")) return handleGpt(request, env, ctx, path.slice((BASE + "/gpt").length));
   if (!configured(env)) return page("Almost ready", "The planner's Google sign-in hasn't been set up yet.", false, 503);
   if (path === BASE + "/auth/login") return login(request, env);
   if (path === BASE + "/auth/callback") return callback(request, env);

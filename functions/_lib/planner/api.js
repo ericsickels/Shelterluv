@@ -2,6 +2,7 @@
 // photos in R2 (binding PHOTOS). Animals come from the same live Shelterluv data as the website.
 import { getFile } from "../data.js";
 import * as gcal from "./gcal.js";
+import { keyStatus, createKey, removeKey } from "./gpt.js";
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS posts (
@@ -169,6 +170,13 @@ export async function handleApi(request, env, workerCtx, path, user, source = "a
   const m = request.method, seg = path.split("/").filter(Boolean);   // e.g. ["posts", "<id>", "posted"]
 
   if (seg[0] === "me") return json({ email: user, uploads: !!env.PHOTOS });
+
+  // ChatGPT key (Settings). Only signed-in people reach this; ChatGPT itself can't make keys.
+  if (seg[0] === "gpt-key" && source === "app") {
+    if (m === "GET") return json(await keyStatus(db));
+    if (m === "POST") return json({ key: await createKey(db, user), status: await keyStatus(db) });
+    if (m === "DELETE") { await removeKey(db); return json({ exists: false }); }
+  }
 
   if (seg[0] === "calendar") {
     if (!seg[1] && m === "GET") return json(await gcal.status(env));

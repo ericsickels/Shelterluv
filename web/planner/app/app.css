@@ -290,3 +290,11 @@ label.field > span { display: block; margin-bottom: 5px; font-size: .85em; font-
   .sheet { width: 100%; border-radius: 18px 18px 0 0; padding-bottom: calc(18px + var(--safe-b)); transform: translateY(40px); }
   .caltitle { font-size: 1.15em; }
 }
+
+/* ChatGPT setup */
+.gptsteps li { margin-bottom: 14px; }
+.copyrow { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: start; margin: 8px 0; }
+.copyrow .copylabel { grid-column: 1 / -1; font-size: .78em; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.copyrow input, .copyrow textarea { font-size: .88em; background: var(--soft); min-height: 0; }
+details > summary { list-style: none; cursor: pointer; } details > summary::-webkit-details-marker { display: none; }
+details[open] > summary { margin-bottom: 8px; }
