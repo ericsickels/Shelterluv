@@ -300,3 +300,8 @@ details > summary { list-style: none; cursor: pointer; } details > summary::-web
 details[open] > summary { margin-bottom: 8px; }
 .conns { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; }
 .conn { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--soft); }
+.holdsave { position: fixed; inset: 0; z-index: 200; background: #111; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 0 calc(24px + env(safe-area-inset-bottom)); }
+.holdbar { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(12px + env(safe-area-inset-top)) 14px 12px; background: rgba(17,17,17,.92); color: #fff; font-size: .95em; }
+.holdsave img { display: block; width: 100%; max-width: 720px; margin: 12px auto 0; -webkit-touch-callout: default; user-select: auto; }
+.holdbar .btn { color: #222; background: #fff; flex: none; }
+.holdbar b { font-weight: 600; }

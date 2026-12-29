@@ -303,8 +303,19 @@ export async function handleApi(request, env, workerCtx, path, user, source = "a
   if (seg[0] === "img" && m === "GET") {
     const u = new URL(request.url).searchParams.get("u") || "";
     if (!/^https:\/\/([a-z0-9-]+\.)*(shelterluv\.com|amazonaws\.com|squarespace-cdn\.com)\//i.test(u)) return bad("Not an allowed image");
-    const r = await fetch(u);
-    if (!r.ok) return bad("Image unavailable", 502);
+    // Some image hosts turn away requests that don't look like a browser, so ask like one (and retry once).
+    const tries = [
+      { "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8", Referer: "https://www.redemptionrescueinc.com/" },
+      { "User-Agent": "Mozilla/5.0 (compatible; RedemptionRescuePlanner/1.0)", Accept: "image/*" },
+    ];
+    let r = null, why = "";
+    for (const h of tries) {
+      try { r = await fetch(u, { headers: h, cf: { cacheEverything: true, cacheTtl: 86400 } }); } catch (e) { r = null; why = String(e); }
+      if (r && r.ok && /^image\//.test(r.headers.get("content-type") || "image/")) break;
+      if (r) why = "upstream " + r.status;
+      r = null;
+    }
+    if (!r) return bad("Image unavailable (" + why + ")", 502);
     return new Response(r.body, { headers: { "Content-Type": r.headers.get("content-type") || "image/jpeg", "Cache-Control": "private, max-age=86400" } });
   }
 
