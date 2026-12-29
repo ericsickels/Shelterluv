@@ -305,3 +305,15 @@ details[open] > summary { margin-bottom: 8px; }
 .holdsave img { display: block; width: 100%; max-width: 720px; margin: 12px auto 0; -webkit-touch-callout: default; user-select: auto; }
 .holdbar .btn { color: #222; background: #fff; flex: none; }
 .holdbar b { font-weight: 600; }
+/* Queued in Meta's scheduler */
+.pill.queued { background: #f1e8fd; color: #6b35c4; }
+.ch.queued::after { content: "⏱"; margin-left: 2px; }
+.postedbox.queued { background: #f1e8fd; color: #5a2aa8; }
+.postedbox small { display: block; font-weight: 500; font-size: .85em; opacity: .85; margin-top: 2px; }
+.postedbox .row { gap: 6px; }
+.citem.queued { background: #f1e8fd; border-left-color: #6b35c4; }
+.arow.queued { border-left-color: #6b35c4; }
+.btn.primary.alt { background: #6b35c4; border-color: #6b35c4; }
+.markbox { margin-top: 18px; padding: 14px; border-radius: 14px; background: var(--soft); }
+.markbox .bigbtns { margin-top: 8px; }
+.timepick { margin-top: 12px; }
