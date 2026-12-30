@@ -215,7 +215,13 @@ async function buildAdoptions(env) {
       months.push(Object.assign(c, { short: c.label.slice(0, 3), future: a > nowMs, animals }));
     }
     const total = count(String(recapYear), recapStart, Math.min(recapEnd, nowMs));
-    recap = { year: recapYear, count: total.count, dogs: total.dogs, cats: total.cats, other: total.other, months };
+    // Second chances: animals adopted more than once this year who are home now (for /wrapped).
+    const tries = new Map();
+    for (const [t, iid] of adoptions) if (recapStart / 1000 <= t && t < recapEnd / 1000) tries.set(iid, (tries.get(iid) || 0) + 1);
+    const secondChances = placed.filter(([iid, t]) => (tries.get(iid) || 0) > 1 && recapStart / 1000 <= t && t < recapEnd / 1000)
+      .sort((x, y) => (tries.get(y[0]) - tries.get(x[0])) || (y[1] - x[1])).map(([iid, t]) => [all.get(iid), t]).filter(([x]) => x && x.photo)
+      .slice(0, 6).map(([x, t]) => ({ name: (x.Name || "").trim(), type: x.Type, photo: x.photo, tries: tries.get(x.iid), adoptedDate: tzDate(t * 1000, tz) }));
+    recap = { year: recapYear, count: total.count, dogs: total.dogs, cats: total.cats, other: total.other, months, secondChances };
   }
   return {
     adopted: listFile(adopted),
