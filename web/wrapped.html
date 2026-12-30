@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000000">
+<title>Redemption Rescue · Year Wrapped</title>
+<link rel="icon" href="/fieldguide-icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Solway:wght@700;800&family=Inter:wght@500;700;900&display=swap" rel="stylesheet">
+<!--
+  "Year Wrapped" story for screen-recording to social (9:16). Data: /stats.json "recap" (December–January).
+  Tap to play after photos load. Tap right/left (or arrow keys) for next/previous, space to pause, ?scene=N to jump.
+-->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #000; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  body { display: grid; place-items: center; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+  .frame { position: relative; width: min(100vw, calc(100dvh * 9 / 16)); aspect-ratio: 9 / 16; overflow: hidden; container-type: size; background: #111; }
+  .h { font-family: Solway, Georgia, serif; font-weight: 800; letter-spacing: -.02em; line-height: .95; }
+
+  /* story progress */
+  .bars { position: absolute; z-index: 20; top: 2.2cqh; left: 3cqw; right: 3cqw; display: flex; gap: 1cqw; }
+  .bars i { flex: 1; height: .45cqh; border-radius: 9px; background: rgba(255,255,255,.35); overflow: hidden; }
+  .bars i b { display: block; height: 100%; width: 0; background: #fff; }
+  .brand { position: absolute; z-index: 20; top: 4cqh; left: 3cqw; display: flex; align-items: center; gap: 1.6cqw; font-weight: 700; font-size: 2.3cqw; opacity: .95; }
+  .brand img { width: 6.5cqw; height: 6.5cqw; border-radius: 50%; background: #fff; }
+
+  .scene { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 10cqh 7cqw 8cqh; overflow: hidden; }
+  .scene > * { position: relative; z-index: 2; }
+  .blob { position: absolute !important; z-index: 0 !important; border-radius: 50%; filter: blur(.2cqw); }
+  .pop { opacity: 0; transform: translateY(4cqh) scale(.9); }
+  .in .pop { animation: pop .7s cubic-bezier(.2,1.4,.4,1) forwards; animation-delay: var(--d, 0s); }
+  @keyframes pop { to { opacity: 1; transform: none; } }
+  .in .spin { animation: wobble 2.4s ease-in-out infinite alternate; }
+  @keyframes wobble { from { rotate: -8deg; scale: 1; } to { rotate: 8deg; scale: 1.06; } }
+  .in .float { animation: float 6s ease-in-out infinite alternate; }
+  @keyframes float { to { translate: 0 -4cqh; } }
+  .sticker { display: inline-block; padding: 1.2cqh 4cqw; border-radius: 999px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; }
+
+  /* 1 intro */
+  .s-intro { background: #ff4f9a; }
+  .s-intro .year { font-size: 36cqw; color: #fff36b; display: flex; }
+  .s-intro .year span { display: inline-block; opacity: 0; transform: translateY(30cqh) rotate(-20deg); }
+  .in.s-intro .year span { animation: drop .8s cubic-bezier(.2,1.5,.4,1) forwards; animation-delay: calc(.35s + var(--i) * .14s); }
+  @keyframes drop { to { opacity: 1; transform: none; } }
+  .s-intro .wr { font-size: 7cqw; background: #1b1b1b; color: #fff36b; rotate: -6deg; margin-top: 2cqh; }
+  .s-intro .sub { font-size: 5cqw; font-weight: 700; margin-top: 5cqh; }
+  .s-intro .logo { width: 22cqw; height: 22cqw; border-radius: 50%; background: #fff; padding: 1.2cqw; margin-bottom: 4cqh; box-shadow: 0 2cqw 6cqw rgba(0,0,0,.25); }
+
+  /* 2 big number */
+  .s-num { background: #c6f432; color: #10240a; }
+  .s-num .lead { font-size: 7cqw; font-weight: 900; }
+  .s-num .big { font-size: 52cqw; color: #10240a; margin: 1cqh 0; font-variant-numeric: tabular-nums; }
+  .s-num .after { font-size: 6.4cqw; font-weight: 800; max-width: 80cqw; }
+  .s-num .rate { margin-top: 5cqh; font-size: 4.6cqw; background: #10240a; color: #c6f432; }
+
+  /* 3 dogs vs cats */
+  .s-dc { background: #5b2ee5; padding: 0; }
+  .s-dc .half { position: relative; flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden; }
+  .s-dc .half.cats { background: #ff8a1f; }
+  .s-dc .n { font-size: 34cqw; }
+  .s-dc .lbl { font-size: 7cqw; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; margin-top: -1cqh; }
+  .s-dc .ph { position: absolute; width: 26cqw; aspect-ratio: 1; border-radius: 50%; object-fit: cover; border: 1.2cqw solid #fff; box-shadow: 0 2cqw 5cqw rgba(0,0,0,.3); }
+  .s-dc .vs { position: absolute; z-index: 5; top: 50%; left: 50%; translate: -50% -50%; width: 17cqw; height: 17cqw; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #1b1b1b; font-size: 6cqw; font-weight: 900; }
+  .s-dc .pct { font-size: 4.2cqw; font-weight: 700; opacity: .9; margin-top: 1cqh; }
+
+  /* 4 month race */
+  .s-race { background: #0d1b4c; justify-content: flex-start; padding-top: 14cqh; }
+  .s-race .t { font-size: 10cqw; margin-bottom: 4cqh; color: #7cf0ff; }
+  .rows { width: 100%; display: flex; flex-direction: column; gap: 1.25cqh; }
+  .row { display: grid; grid-template-columns: 11cqw 1fr; align-items: center; gap: 2cqw; font-weight: 900; font-size: 3.6cqw; }
+  .row .m { text-align: left; opacity: .85; }
+  .row .bar { position: relative; height: 3.9cqh; }
+  .row .fill { height: 100%; width: 0; border-radius: 0 1.6cqw 1.6cqw 0; background: linear-gradient(90deg, #3d7bff, #7cf0ff); transition: width .9s cubic-bezier(.2,1,.3,1); display: flex; align-items: center; justify-content: flex-end; padding-right: 2cqw; color: #0d1b4c; }
+  .row.top .fill { background: linear-gradient(90deg, #ff4f9a, #fff36b); }
+  .row .fill span { opacity: 0; transition: opacity .3s .5s; }
+  .row.go .fill span { opacity: 1; }
+  .s-race .note { margin-top: 3.5cqh; font-size: 4.6cqw; font-weight: 700; }
+
+  /* 5 busiest month */
+  .s-best { background: #ff7a1a; }
+  .s-best .lead { font-size: 6.4cqw; font-weight: 900; }
+  .s-best .mo { font-size: 30cqw; color: #1b1b1b; margin: 1cqh 0; }
+  .s-best .cnt { font-size: 9cqw; color: #fff; }
+  .pols { position: relative; width: 86cqw; height: 34cqh; margin-top: 4cqh; }
+  .pol { position: absolute; width: 33cqw; padding: 1.4cqw 1.4cqw 0; background: #fff; border-radius: .8cqw; box-shadow: 0 2cqw 5cqw rgba(0,0,0,.3); color: #222; opacity: 0; }
+  .pol img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+  .pol figcaption { font-weight: 900; font-size: 3.6cqw; padding: 1.2cqw 0 1.6cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .in .pol { animation: polin .6s cubic-bezier(.2,1.4,.4,1) forwards; animation-delay: var(--d); }
+  @keyframes polin { from { opacity: 0; transform: translateY(20cqh) rotate(0) scale(.6); } to { opacity: 1; transform: rotate(var(--r)); } }
+
+  /* 6 second chances */
+  .s-two { background: #00b3a4; justify-content: flex-start; padding-top: 14cqh; }
+  .s-two .t { font-size: 9.5cqw; }
+  .s-two .st { font-size: 4.8cqw; font-weight: 700; margin: 2cqh 0 4cqh; opacity: .95; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; width: 100%; }
+  .card { position: relative; background: #fff; color: #1b1b1b; border-radius: 3cqw; overflow: hidden; text-align: left; box-shadow: 0 2cqw 5cqw rgba(0,0,0,.2); }
+  .card img { display: block; width: 100%; aspect-ratio: 1.1; object-fit: cover; }
+  .card div { padding: 1.6cqw 2.4cqw 2.2cqw; }
+  .card b { display: block; font-family: Solway, serif; font-size: 5.2cqw; }
+  .card small { font-size: 3.1cqw; font-weight: 700; color: #00897d; }
+  .stamp { position: absolute; top: 2cqw; right: 2cqw; padding: .8cqh 2.2cqw; border-radius: 999px; background: #fff36b; color: #1b1b1b; font-weight: 900; font-size: 3cqw; rotate: 6deg; box-shadow: 0 1cqw 2cqw rgba(0,0,0,.2); }
+
+  /* 7 wall of faces */
+  .s-wall { background: #111; padding: 0; }
+  .wall { position: absolute; inset: -6%; display: grid; grid-template-columns: repeat(6, 1fr); gap: 1cqw; transform: scale(1.5); }
+  .in .wall { animation: wallzoom 6.5s cubic-bezier(.3,0,.2,1) forwards; }
+  @keyframes wallzoom { to { transform: scale(1) rotate(-4deg); } }
+  .wall img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 1.6cqw; opacity: 0; }
+  .in .wall img { animation: fadein .5s forwards; animation-delay: var(--d); }
+  @keyframes fadein { to { opacity: 1; } }
+  .s-wall .over { position: relative; z-index: 3; padding: 4cqh 6cqw; border-radius: 4cqw; background: rgba(17,17,17,.78); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  .s-wall .over .h { font-size: 22cqw; color: #fff36b; }
+  .s-wall .over div { font-size: 6cqw; font-weight: 900; }
+
+  /* 8 thanks */
+  .s-end { background: #2e7d4f; }
+  .s-end .logo { width: 30cqw; height: 30cqw; border-radius: 50%; background: #fff; padding: 1.6cqw; box-shadow: 0 2cqw 6cqw rgba(0,0,0,.25); }
+  .s-end .ty { font-size: 20cqw; margin: 4cqh 0 2cqh; color: #fff36b; }
+  .s-end .who { font-size: 5.4cqw; font-weight: 700; max-width: 80cqw; line-height: 1.3; }
+  .s-end .next { font-size: 8cqw; margin-top: 5cqh; }
+  .s-end .url { margin-top: 4cqh; font-size: 4.2cqw; background: #fff; color: #2e7d4f; }
+
+  /* confetti */
+  .confetti { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+  .confetti i { position: absolute; top: -3cqh; width: 2cqw; height: 3cqw; border-radius: .4cqw; animation: fall linear infinite; }
+  @keyframes fall { to { transform: translateY(110cqh) rotate(720deg); } }
+
+  /* start / end overlays */
+  .overlay { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqh; text-align: center; padding: 8cqw; background: #111; }
+  .overlay .h { font-size: 11cqw; color: #fff36b; }
+  .overlay p { font-size: 4.2cqw; opacity: .85; line-height: 1.4; }
+  .overlay .go { padding: 2.2cqh 9cqw; border-radius: 999px; border: 0; background: #ff4f9a; color: #fff; font: 900 6cqw Inter, sans-serif; cursor: pointer; }
+  .overlay .go[disabled] { background: #444; color: #aaa; }
+  .meter { width: 60cqw; height: 1cqh; border-radius: 9px; background: #333; overflow: hidden; }
+  .meter b { display: block; height: 100%; width: 0; background: #fff36b; transition: width .2s; }
+  .paused .bars i b { animation-play-state: paused !important; }
+  .paused .scene * { animation-play-state: paused !important; }
+</style>
+</head>
+<body>
+<div class="frame" id="frame">
+  <div class="bars" id="bars"></div>
+  <div class="brand" id="brand"><img src="/fieldguide-icon-192.png" alt="">Redemption Rescue</div>
+  <div id="stage"></div>
+  <div class="overlay" id="start">
+    <div class="h">Year Wrapped</div>
+    <p id="msg">Getting this year's happy endings…</p>
+    <div class="meter"><b id="meter"></b></div>
+    <button class="go" id="go" disabled>Loading…</button>
+    <p style="font-size:3.4cqw">Start your screen recording, then tap Play.<br>Tap right / left to skip · space to pause</p>
+  </div>
+</div>
+<script>
+(function () {
+  var Q = new URLSearchParams(location.search);
+  var stage = document.getElementById("stage"), barsEl = document.getElementById("bars"), frame = document.getElementById("frame");
+  var R, scenes = [], cur = -1, timer = null, paused = false, started = false;
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function first(n) { return String(n || "").split(/\s*[\/(]/)[0].trim(); }
+  function blobs(colors) {
+    return colors.map(function (c, i) {
+      var sz = [70, 46, 58, 34][i % 4], x = [-20, 62, 70, -10][i % 4], y = [-8, 8, 70, 78][i % 4];
+      return '<div class="blob float" style="width:' + sz + "cqw;height:" + sz + "cqw;left:" + x + "cqw;top:" + y + "cqh;background:" + c + ";animation-delay:-" + i * 1.7 + 's"></div>';
+    }).join("");
+  }
+  function confetti(n, colors) {
+    var s = "";
+    for (var i = 0; i < n; i++) s += '<i style="left:' + ((i * 41) % 100) + "%;background:" + colors[i % colors.length] + ";animation-duration:" + (3 + (i % 5) * .7).toFixed(1) + "s;animation-delay:-" + ((i * .37) % 4).toFixed(2) + 's"></i>';
+    return '<div class="confetti">' + s + "</div>";
+  }
+  function countUp(el, target, ms) {
+    var t0 = null;
+    (function f(t) { if (t0 === null) t0 = t; var p = Math.min(1, (t - t0) / ms); el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))).toLocaleString("en-US"); if (p < 1 && el.isConnected) requestAnimationFrame(f); })(performance.now());
+  }
+
+  function build(r) {
+    var months = r.months.filter(function (m) { return !m.future; });
+    var pool = [], seen = {};
+    r.months.forEach(function (m) { m.animals.forEach(function (a) { if (!seen[a.photo]) { seen[a.photo] = 1; pool.push(a); } }); });
+    var best = months.slice().sort(function (a, b) { return b.count - a.count; })[0];
+    var dog = pool.filter(function (a) { return a.type === "Dog"; }), cat = pool.filter(function (a) { return a.type === "Cat"; });
+    var perDay = (365 / Math.max(1, r.count)).toFixed(1).replace(/\.0$/, "");
+    var max = Math.max.apply(null, months.map(function (m) { return m.count; }));
+    var two = (r.secondChances || []).slice(0, 4);
+    var Y = String(r.year);
+
+    scenes = [
+      { ms: 5200, cls: "s-intro", html: function () {
+        return blobs(["#ff86bd", "#ffb2d6", "#ff2f86", "#ffd1e6"]) +
+          '<img class="logo pop" style="--d:.1s" src="/fieldguide-icon-512.png" alt="">' +
+          '<div class="year h">' + Y.split("").map(function (d, i) { return '<span style="--i:' + i + '">' + d + "</span>"; }).join("") + "</div>" +
+          '<div class="sticker wr pop" style="--d:1s">Wrapped</div>' +
+          '<div class="sub pop" style="--d:1.4s">Our year in happy endings 🐾</div>';
+      } },
+      { ms: 6000, cls: "s-num", html: function () {
+        return blobs(["#e2ff7a", "#a8e01a", "#f3ffbe"]) +
+          '<div class="lead pop" style="--d:.1s">This year, you helped</div>' +
+          '<div class="big h pop" style="--d:.4s" data-count="' + r.count + '">0</div>' +
+          '<div class="after pop" style="--d:.8s">animals find their forever families</div>' +
+          '<div class="sticker rate pop" style="--d:2.4s">That\'s one every ' + perDay + " days!</div>";
+      }, enter: function (el) { setTimeout(function () { countUp(el.querySelector("[data-count]"), r.count, 1900); }, 450); } },
+      { ms: 6000, cls: "s-dc", html: function () {
+        var ph = function (a, x, y, d) { return a ? '<img class="ph pop" style="--d:' + d + "s;left:" + x + "cqw;top:" + y + '%" src="' + esc(a.photo) + '" alt="">' : ""; };
+        return '<div class="half">' + ph(dog[0], 5, 16, .6) + ph(dog[1], 68, 54, .8) +
+            '<div class="n h pop" style="--d:.2s">' + r.dogs + '</div><div class="lbl pop" style="--d:.35s">dogs 🐶</div><div class="pct pop" style="--d:.5s">' + Math.round(r.dogs / r.count * 100) + "% of adoptions</div></div>" +
+          '<div class="vs pop" style="--d:1s">&amp;</div>' +
+          '<div class="half cats">' + ph(cat[0], 66, 6, 1.4) + ph(cat[1], 6, 54, 1.6) +
+            '<div class="n h pop" style="--d:1.2s">' + r.cats + '</div><div class="lbl pop" style="--d:1.35s">cats 🐱</div><div class="pct pop" style="--d:1.5s">' + Math.round(r.cats / r.count * 100) + "% of adoptions</div></div>";
+      } },
+      { ms: 7200, cls: "s-race", html: function () {
+        return blobs(["#1d3a8f", "#132a6e"]) + '<div class="t h pop">Month by month</div><div class="rows">' + months.map(function (m) {
+          return '<div class="row' + (m === best ? " top" : "") + '" data-w="' + Math.max(8, Math.round(m.count / max * 100)) + '"><span class="m">' + esc(m.short) + '</span><div class="bar"><div class="fill"><span>' + m.count + "</span></div></div></div>";
+        }).join("") + '</div><div class="note pop" style="--d:4.6s">' + months.length + " months. " + r.count + " families. 💙</div>";
+      }, enter: function (el) {
+        [].forEach.call(el.querySelectorAll(".row"), function (row, i) { setTimeout(function () { row.classList.add("go"); row.querySelector(".fill").style.width = row.getAttribute("data-w") + "%"; }, 500 + i * 280); });
+      } },
+      { ms: 6200, cls: "s-best", html: function () {
+        var pols = best.animals.slice(0, 5), rot = [-9, 6, -4, 10, -7], pos = [[0, 10], [26, 0], [52, 12], [14, 46], [42, 44]];
+        return blobs(["#ffa45c", "#ff5e00", "#ffc38f"]) + confetti(26, ["#fff36b", "#fff", "#1b1b1b", "#ff4f9a"]) +
+          '<div class="lead pop" style="--d:.1s">Our busiest month was</div>' +
+          '<div class="mo h pop" style="--d:.45s">' + esc(best.label) + "</div>" +
+          '<div class="cnt h pop" style="--d:.9s">' + best.count + " adoptions!</div>" +
+          '<div class="pols">' + pols.map(function (a, i) { return '<figure class="pol" style="--d:' + (1.4 + i * .22) + "s;--r:" + rot[i] + "deg;left:" + pos[i][0] + "cqw;top:" + pos[i][1] + '%"><img src="' + esc(a.photo) + '" alt=""><figcaption>' + esc(first(a.name)) + "</figcaption></figure>"; }).join("") + "</div>";
+      } },
+      two.length >= 2 ? { ms: 7000, cls: "s-two", html: function () {
+        return blobs(["#2fd9ca", "#008f83"]) +
+          '<div class="t h pop" style="--d:.1s">Second chances</div>' +
+          '<div class="st pop" style="--d:.4s">Sometimes home takes a few tries. These pups never gave up 💛</div>' +
+          '<div class="cards">' + two.map(function (a, i) {
+            return '<div class="card pop" style="--d:' + (.8 + i * .3) + 's"><img src="' + esc(a.photo) + '" alt=""><span class="stamp">' + (a.tries === 3 ? "3rd time's the charm!" : "Home on try #" + a.tries + "!") + "</span><div><b>" + esc(first(a.name)) + "</b><small>Home since " + esc(new Date(a.adoptedDate + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" })) + "</small></div></div>";
+          }).join("") + "</div>";
+      } } : null,
+      { ms: 6500, cls: "s-wall", html: function () {
+        var faces = pool.slice(0, 54);
+        while (faces.length && faces.length < 54) faces = faces.concat(faces.slice(0, 54 - faces.length));
+        return '<div class="wall">' + faces.map(function (a, i) { return '<img src="' + esc(a.photo) + '" alt="" style="--d:' + ((i * 37 % 54) * .035).toFixed(2) + 's">'; }).join("") + "</div>" +
+          '<div class="over pop" style="--d:2s"><div class="h">' + r.count + "</div><div>happy endings in " + Y + "</div></div>";
+      } },
+      { ms: 8000, cls: "s-end", html: function () {
+        return blobs(["#3f9a65", "#1d5435", "#58b07c"]) + confetti(34, ["#fff36b", "#ff4f9a", "#7cf0ff", "#fff", "#c6f432"]) +
+          '<div class="pop" style="--d:.1s"><img class="logo spin" src="/fieldguide-icon-512.png" alt=""></div>' +
+          '<div class="ty h pop" style="--d:.4s">Thank you!</div>' +
+          '<div class="who pop" style="--d:.8s">To every adopter, foster, volunteer and donor who made ' + Y + " so special.</div>" +
+          '<div class="next h pop" style="--d:1.6s">Here\'s to ' + (r.year + 1) + " 💚</div>" +
+          '<div class="sticker url pop" style="--d:2.2s">redemptionrescueinc.com/adopt</div>';
+      } },
+    ].filter(Boolean);
+    barsEl.innerHTML = scenes.map(function () { return "<i><b></b></i>"; }).join("");
+    return pool;
+  }
+
+  function show(i) {
+    clearTimeout(timer);
+    if (i < 0) i = 0;
+    if (i >= scenes.length) { paused = true; frame.classList.add("paused"); return; }   // stop on the last scene
+    cur = i;
+    var sc = scenes[i], el = document.createElement("div");
+    el.className = "scene " + sc.cls;
+    el.innerHTML = sc.html();
+    stage.innerHTML = ""; stage.appendChild(el);
+    void el.offsetWidth; el.classList.add("in");
+    if (sc.enter) sc.enter(el);
+    [].forEach.call(barsEl.children, function (bar, j) {
+      var b = bar.firstChild; b.style.animation = "none"; b.style.width = j < i ? "100%" : "0";
+      if (j === i) { void b.offsetWidth; b.style.animation = "grow " + sc.ms + "ms linear forwards"; }
+    });
+    remaining = sc.ms; stamp = Date.now();
+    if (!paused) timer = setTimeout(function () { show(i + 1); }, sc.ms);
+  }
+  var remaining = 0, stamp = 0;
+  var st = document.createElement("style"); st.textContent = "@keyframes grow { from { width: 0 } to { width: 100% } }"; document.head.appendChild(st);
+  function togglePause() {
+    if (!started) return;
+    if (cur >= scenes.length - 1 && paused && Date.now() - stamp > scenes[cur].ms) { paused = false; frame.classList.remove("paused"); return show(0); }
+    paused = !paused; frame.classList.toggle("paused", paused);
+    if (paused) { clearTimeout(timer); remaining -= Date.now() - stamp; }
+    else { stamp = Date.now(); timer = setTimeout(function () { show(cur + 1); }, Math.max(300, remaining)); }
+  }
+  frame.addEventListener("click", function (e) {
+    if (!started || e.target.closest(".overlay")) return;
+    var x = e.clientX - frame.getBoundingClientRect().left;
+    paused = false; frame.classList.remove("paused");
+    show(x < frame.clientWidth * .3 ? cur - 1 : cur + 1 >= scenes.length ? 0 : cur + 1);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (!started) return;
+    if (e.key === "ArrowRight") { paused = false; frame.classList.remove("paused"); show(cur + 1 >= scenes.length ? 0 : cur + 1); }
+    else if (e.key === "ArrowLeft") { paused = false; frame.classList.remove("paused"); show(cur - 1); }
+    else if (e.key === " ") { e.preventDefault(); togglePause(); }
+  });
+
+  var go = document.getElementById("go"), msg = document.getElementById("msg"), meter = document.getElementById("meter");
+  fetch("/stats.json?v=" + Math.floor(Date.now() / 600000)).then(function (r) { return r.json(); }).then(function (d) {
+    R = d.recap;
+    if (!R) { msg.textContent = "The year in review is available in December and January."; go.textContent = "Check back in December"; return; }
+    var pool = build(R), urls = ["/fieldguide-icon-512.png"].concat(pool.map(function (a) { return a.photo; })), done = 0;
+    msg.textContent = "Loading " + pool.length + " happy faces…";
+    var ready = function () {
+      msg.textContent = "Ready! " + R.count + " happy endings in " + R.year + ".";
+      go.disabled = false; go.textContent = "▶ Play";
+      if (Q.get("autoplay") === "1") go.click();
+    };
+    var tick = function () { done++; meter.style.width = Math.round(done / urls.length * 100) + "%"; if (done === urls.length) ready(); };
+    urls.forEach(function (u) { var im = new Image(); im.onload = im.onerror = tick; im.src = u; });
+    setTimeout(function () { if (go.disabled) ready(); }, 20000);   // don't wait forever on a slow photo
+  }).catch(function () { msg.textContent = "Couldn't load the numbers. Check your connection and reload."; });
+  go.onclick = function () {
+    document.getElementById("start").remove(); started = true;
+    var n = parseInt(Q.get("scene"), 10); show(n > 0 ? n - 1 : 0);
+  };
+})();
+</script>
+</body>
+</html>
