@@ -39,6 +39,8 @@
   .brand img { width: 7cqw; height: 7cqw; border-radius: 50%; background: #fff; }
   .story .bars, .story .brand { display: flex; }
   .s-end a.url { text-decoration: none; display: inline-block; }
+  .snd { display: none; position: absolute; z-index: 25; top: 3.6cqh; right: 3cqw; width: 9cqw; height: 9cqw; border-radius: 50%; border: 0; background: rgba(0,0,0,.28); color: #fff; font-size: 4.4cqw; cursor: pointer; }
+  .story.has-music .snd { display: block; }
   .again { position: absolute; z-index: 20; bottom: 3.5cqh; left: 0; right: 0; text-align: center; font-size: 3.4cqw; font-weight: 700; opacity: 0; transition: opacity 1s; pointer-events: none; }
   .again.on { opacity: .8; }
 
@@ -233,6 +235,7 @@
   <div class="prog" id="prog"></div>
   <div class="bars" id="bars"></div>
   <div class="brand"><img src="/fieldguide-icon-192.png" alt="">Redemption Rescue</div>
+  <button class="snd" id="snd" aria-label="Mute music">🔊</button>
   <div class="again" id="again">Tap to watch again ↺</div>
   <div id="stage"></div>
   <div class="overlay" id="start">
@@ -251,6 +254,32 @@
     document.getElementById("frame").classList.add("story");
     document.getElementById("tip").innerHTML = "Tap the right side to skip ahead, the left to go back.<br>Press and hold to pause.";
   }
+  // Background music (shareable version only): web/tails-music.mp3. Silent if the file isn't there.
+  var music = null, muted = false, sndBtn = document.getElementById("snd");
+  if (STORY) {
+    music = new Audio("/tails-music.mp3"); music.preload = "auto"; music.volume = 0;
+    music.addEventListener("canplaythrough", function () { document.getElementById("frame").classList.add("has-music"); }, { once: true });
+    music.addEventListener("error", function () { music = null; });
+  }
+  var fadeT = null;
+  function fadeTo(v, ms, then) {
+    if (!music) return; clearInterval(fadeT);
+    var from = music.volume, t0 = Date.now();
+    fadeT = setInterval(function () { var k = Math.min(1, (Date.now() - t0) / ms); music.volume = from + (v - from) * k; if (k >= 1) { clearInterval(fadeT); if (then) then(); } }, 40);
+  }
+  function musicPlay(restart) {
+    if (!music || muted) return;
+    if (restart) music.currentTime = 0;
+    var p = music.play(); if (p && p.catch) p.catch(function () {});
+    fadeTo(.85, restart ? 1500 : 400);
+  }
+  function musicPause() { if (music) fadeTo(0, 300, function () { music.pause(); }); }
+  sndBtn.addEventListener("click", function (e) {
+    e.stopPropagation(); muted = !muted; sndBtn.textContent = muted ? "🔇" : "🔊";
+    sndBtn.setAttribute("aria-label", muted ? "Play music" : "Mute music");
+    if (muted) musicPause(); else if (!paused) musicPlay(false);
+  });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) musicPause(); else if (started && !paused) musicPlay(false); });
   var barsEl = document.getElementById("bars"), againEl = document.getElementById("again"), againTimer = null;
   var stage = document.getElementById("stage"), prog = document.getElementById("prog"), frame = document.getElementById("frame");
   var preloadOnly = [], R, scenes = [], cur = -1, timer = null, paused = false, started = false;
@@ -444,23 +473,27 @@
   function togglePause() {
     if (!started) return;
     paused = !paused; frame.classList.toggle("paused", paused);
+    if (paused) musicPause(); else musicPlay(false);
     if (paused) { clearTimeout(timer); remaining -= Date.now() - stamp; }
     else { stamp = Date.now(); if (cur < scenes.length - 1) timer = setTimeout(function () { show(cur + 1); }, Math.max(300, remaining)); }
   }
   // Shareable version: press and hold to pause, like a story.
   var holdT = null, held = false;
   frame.addEventListener("pointerdown", function (e) {
-    if (!STORY || !started || e.target.closest("a, .overlay")) return;
+    if (!STORY || !started || e.target.closest("a, .overlay, .snd")) return;
     held = false; holdT = setTimeout(function () { if (!paused) { held = true; togglePause(); } }, 280);
   });
   ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) { frame.addEventListener(t, function () { clearTimeout(holdT); if (held && paused) togglePause(); }); });
   frame.addEventListener("contextmenu", function (e) { if (STORY) e.preventDefault(); });
   frame.addEventListener("click", function (e) {
-    if (!started || e.target.closest(".overlay, a")) return;
+    if (!started || e.target.closest(".overlay, a, .snd")) return;
     if (held) { held = false; return; }
     var x = e.clientX - frame.getBoundingClientRect().left;
     paused = false; frame.classList.remove("paused");
-    show(x < frame.clientWidth * .3 ? cur - 1 : cur + 1 >= scenes.length ? 0 : cur + 1);
+    var nextI = x < frame.clientWidth * .3 ? cur - 1 : cur + 1 >= scenes.length ? 0 : cur + 1;
+    if (nextI === 0 && cur === scenes.length - 1) musicPlay(true);   // watching again: music starts over
+    else if (music && music.paused) musicPlay(false);
+    show(nextI);
   });
   document.addEventListener("keydown", function (e) {
     if (!started) return;
@@ -487,6 +520,7 @@
   }).catch(function () { msg.textContent = "Couldn't load the numbers. Check your connection and reload."; });
   go.onclick = function () {
     document.getElementById("start").remove(); started = true;
+    musicPlay(true);   // the Play tap lets phones start audio
     var n = parseInt(Q.get("scene"), 10); show(n > 0 ? n - 1 : 0);
   };
 })();
