@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
-<title>Redemption Rescue · Year Wrapped</title>
+<title>Redemption Rescue · Tails of the Year</title>
 <link rel="icon" href="/fieldguide-icon-192.png">
-<meta property="og:title" content="Redemption Rescue · Our Year Wrapped">
+<meta property="og:title" content="Redemption Rescue · Tails of the Year">
 <meta property="og:description" content="Every happy ending from this year at Redemption Rescue, in one little story. 💚">
 <meta property="og:image" content="https://animals.redemptionrescueinc.com/fieldguide-icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,7 +16,7 @@
   Two versions from this one file:
     /wrapped          recording version: thin bottom progress line, no avatar, no link, last scene plays on.
     /year-in-review   shareable version: story-style segments + avatar, hold to pause, ends on the adopt link.
-  "Year Wrapped" story for screen-recording to social (9:16). Data: /stats.json "recap" (December–January).
+  "Tails of the Year" story for screen-recording to social (9:16). Data: /stats.json "recap" (December–January).
   Tap to play after photos load. Tap right/left (or arrow keys) for next/previous, space to pause, ?scene=N to jump.
 -->
 <style>
@@ -60,7 +60,7 @@
   .s-intro .year span { display: inline-block; opacity: 0; transform: translateY(30cqh) rotate(-20deg); }
   .in.s-intro .year span { animation: drop .8s cubic-bezier(.2,1.5,.4,1) forwards; animation-delay: calc(.35s + var(--i) * .14s); }
   @keyframes drop { to { opacity: 1; transform: none; } }
-  .s-intro .wr { font-size: 7cqw; background: #1b1b1b; color: #fff36b; rotate: -6deg; margin-top: 2cqh; }
+  .s-intro .wr { font-size: 7cqw; background: #1b1b1b; color: #fff36b; rotate: -6deg; margin-bottom: 1cqh; }
   .s-intro .sub { font-size: 5cqw; font-weight: 700; margin-top: 5cqh; }
   .s-intro .logo { width: 22cqw; height: 22cqw; border-radius: 50%; background: #fff; padding: 1.2cqw; margin-bottom: 4cqh; box-shadow: 0 2cqw 6cqw rgba(0,0,0,.25); }
 
@@ -236,7 +236,7 @@
   <div class="again" id="again">Tap to watch again ↺</div>
   <div id="stage"></div>
   <div class="overlay" id="start">
-    <div class="h">Year Wrapped</div>
+    <div class="h" id="ttl">Tails of the Year</div>
     <p id="msg">Getting this year's happy endings…</p>
     <div class="meter"><b id="meter"></b></div>
     <button class="go" id="go" disabled>Loading…</button>
@@ -297,8 +297,8 @@
       { ms: 5600, cls: "s-intro", html: function () {
         return blobs(["#ff86bd", "#ffb2d6", "#ff2f86", "#ffd1e6"]) +
           '<img class="logo pop" style="--d:.1s" src="/fieldguide-icon-512.png" alt="">' +
+          '<div class="sticker wr pop" style="--d:.2s">Tails of</div>' +
           '<div class="year h">' + Y.split("").map(function (d, i) { return '<span style="--i:' + i + '">' + d + "</span>"; }).join("") + "</div>" +
-          '<div class="sticker wr pop" style="--d:1s">Wrapped</div>' +
           '<div class="sub pop" style="--d:1.4s">Our year in happy endings 🐾</div>';
       } },
       r.applications ? { ms: 7000, cls: "s-apps", html: function () {
@@ -473,6 +473,7 @@
     var pool = build(R), urls = ["/fieldguide-icon-512.png"].concat(pool.map(function (a) { return a.photo; }), preloadOnly), done = 0;
     msg.textContent = "Loading " + pool.length + " happy faces…";
     var ready = function () {
+      document.getElementById("ttl").textContent = "Tails of " + R.year;
       msg.textContent = "Ready! " + R.count + " happy endings in " + R.year + ".";
       go.disabled = false; go.textContent = "▶ Play";
       if (Q.get("autoplay") === "1") go.click();
