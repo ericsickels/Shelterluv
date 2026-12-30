@@ -65,6 +65,11 @@
   .s-intro .logo { width: 22cqw; height: 22cqw; border-radius: 50%; background: #fff; padding: 1.2cqw; margin-bottom: 4cqh; box-shadow: 0 2cqw 6cqw rgba(0,0,0,.25); }
 
   /* 2 big number */
+  .s-apps { background: #3d5afe; }
+  .s-apps .lead { font-size: 7cqw; font-weight: 900; }
+  .s-apps .big { font-size: 46cqw; color: #fff36b; margin: 1cqh 0; font-variant-numeric: tabular-nums; }
+  .s-apps .after { font-size: 6.4cqw; font-weight: 800; max-width: 82cqw; }
+  .s-apps .rate { margin-top: 5cqh; font-size: 4.6cqw; background: #fff36b; color: #1a237e; }
   .s-num { background: #c6f432; color: #10240a; }
   .s-num .lead { font-size: 7cqw; font-weight: 900; }
   .s-num .big { font-size: 52cqw; color: #10240a; margin: 1cqh 0; font-variant-numeric: tabular-nums; }
@@ -263,9 +268,9 @@
     for (var i = 0; i < n; i++) s += '<i style="left:' + ((i * 41) % 100) + "%;background:" + colors[i % colors.length] + ";animation-duration:" + (3 + (i % 5) * .7).toFixed(1) + "s;animation-delay:-" + ((i * .37) % 4).toFixed(2) + 's"></i>';
     return '<div class="confetti">' + s + "</div>";
   }
-  function hearts(n) {
+  function hearts(n, set) {
     var s = "";
-    for (var i = 0; i < n; i++) s += '<i style="left:' + ((i * 29) % 96) + "%;font-size:" + (5 + (i % 4) * 2) + "cqw;animation-duration:" + (4 + (i % 5) * .8).toFixed(1) + "s;animation-delay:-" + ((i * .61) % 5).toFixed(2) + 's">' + ["💗", "💖", "❤️", "💕"][i % 4] + "</i>";
+    for (var i = 0; i < n; i++) s += '<i style="left:' + ((i * 29) % 96) + "%;font-size:" + (5 + (i % 4) * 2) + "cqw;animation-duration:" + (4 + (i % 5) * .8).toFixed(1) + "s;animation-delay:-" + ((i * .61) % 5).toFixed(2) + 's">' + (set || ["💗", "💖", "❤️", "💕"])[i % (set || [0, 0, 0, 0]).length] + "</i>";
     return '<div class="hearts">' + s + "</div>";
   }
   function md(d) { return new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
@@ -296,6 +301,14 @@
           '<div class="sticker wr pop" style="--d:1s">Wrapped</div>' +
           '<div class="sub pop" style="--d:1.4s">Our year in happy endings 🐾</div>';
       } },
+      r.applications ? { ms: 7000, cls: "s-apps", html: function () {
+        var day = r.applications / (r.year % 4 ? 365 : 366);
+        return hearts(14, ["📩", "💌", "🏡", "📝"]) + blobs(["#5c77ff", "#2a3eb1"]) +
+          '<div class="lead pop" style="--d:.1s">Every adoption starts here</div>' +
+          '<div class="big h pop" style="--d:.4s" data-count="' + r.applications + '">0</div>' +
+          '<div class="after pop" style="--d:.8s">adoption applications came in this year</div>' +
+          '<div class="sticker rate pop" style="--d:2.4s">' + (day >= 1.5 && day < 2 ? "That's almost 2 every day!" : "That's " + day.toFixed(1) + " every day!") + "</div>";
+      }, enter: function (el) { setTimeout(function () { countUp(el.querySelector("[data-count]"), r.applications, 1900); }, 450); } } : null,
       { ms: 7000, cls: "s-num", html: function () {
         return blobs(["#e2ff7a", "#a8e01a", "#f3ffbe"]) +
           '<div class="lead pop" style="--d:.1s">This year, you helped</div>' +

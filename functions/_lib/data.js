@@ -18,7 +18,8 @@ const DEFAULTS = {
   TRIAL_DAYS: "30",   // an adoption returned within this many days doesn't restart an animal's days-waiting count
   SHELTER_TIMEZONE: "America/New_York",
   EVENTS_URL: "https://www.redemptionrescueinc.com/events?format=json",
-  RECAP_HIDE: "9703",   // Shelterluv IDs counted in totals but never named or pictured in the year in review (/wrapped, counter)
+  RECAP_HIDE: "9703",
+  RECAP_APPLICATIONS: "2026:612",   // adoption applications per year (not in Shelterluv's API), e.g. "2026:612,2027:700"   // Shelterluv IDs counted in totals but never named or pictured in the year in review (/wrapped, counter)
 };
 const ADOPTED_STATUS = "Healthy In Home";
 const MAX_AGE = { custody: 30 * 60, adoptions: 60 * 60, events: 30 * 60, wishlist: 8 * 60 * 60 };   // wish list: at most 3 times a day
@@ -243,7 +244,8 @@ async function buildAdoptions(env) {
       .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([x, m]) => pick(x, { years: Math.floor(m / 12) }));
     const sexes = { girls: inYear.filter(([x]) => x.Sex === "Female").length, boys: inYear.filter(([x]) => x.Sex === "Male").length };
     const facts = { daysToHome: { dogs: avg("Dog"), cats: avg("Cat") }, longest, fastest, breeds: { dogs: topBreeds("Dog"), cats: topBreeds("Cat") }, ages, oldest, sexes };
-    recap = { year: recapYear, count: total.count, dogs: total.dogs, cats: total.cats, other: total.other, months, secondChances, facts };
+    const apps = Object.fromEntries(String(cfg(env, "RECAP_APPLICATIONS")).split(",").map((x) => x.split(":").map((v) => parseInt(v, 10))).filter(([y, n]) => y && n));
+    recap = { year: recapYear, applications: apps[recapYear] || null, count: total.count, dogs: total.dogs, cats: total.cats, other: total.other, months, secondChances, facts };
   }
   return {
     adopted: listFile(adopted),
