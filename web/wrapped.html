@@ -324,7 +324,7 @@
           '<div class="half cats">' + ph(cat[0], 66, 6, 1.4) + ph(cat[1], 6, 54, 1.6) +
             '<div class="n h pop" style="--d:1.2s">' + r.cats + '</div><div class="lbl pop" style="--d:1.35s">cats 🐱</div><div class="pct pop" style="--d:1.5s">' + Math.round(r.cats / r.count * 100) + "% of adoptions</div></div>";
       } },
-      F && F.sexes && (F.sexes.girls + F.sexes.boys) ? { ms: 5800, cls: "s-gb", html: function () {
+      F && F.sexes && (F.sexes.girls + F.sexes.boys) && STORY ? { ms: 5800, cls: "s-gb", html: function () {
         var g = F.sexes.girls, b = F.sexes.boys;
         return blobs(["#ffe17a", "#ffc300"]) + '<div class="t h pop">Girls vs. boys</div>' +
           '<div class="gb"><div class="pop" style="--d:.3s"><b class="h">' + g + '</b><span>girls 🎀</span></div><div class="pop" style="--d:.6s"><b class="h">' + b + "</b><span>boys 🧢</span></div></div>" +
@@ -351,7 +351,7 @@
           '<div class="clock pop" style="--d:.5s"><div class="e">🐶</div><div><b class="h">' + wk(F.daysToHome.dogs) + "</b><small>for dogs, on average (" + F.daysToHome.dogs + " days)</small></div></div>" +
           (F.daysToHome.cats != null ? '<div class="clock pop" style="--d:1.2s"><div class="e">🐱</div><div><b class="h">' + wk(F.daysToHome.cats) + "</b><small>for cats, on average (" + F.daysToHome.cats + " days)</small></div></div>" : "");
       } } : null,
-      F && F.fastest && F.fastest.length >= 2 ? { ms: 6800, cls: "s-love", html: function () {
+      F && F.fastest && F.fastest.length >= 2 && STORY ? { ms: 6800, cls: "s-love", html: function () {
         return hearts(16) + '<div class="t h pop">Love at first sight</div><div class="st pop" style="--d:.3s">Some found their people almost instantly 💘</div>' +
           '<div class="trio">' + F.fastest.map(function (a, i) {
             return '<div class="card pop" style="--d:' + (.8 + i * .3) + 's"><span class="badge">' + a.days + (a.days === 1 ? " day!" : " days!") + '</span><img src="' + esc(a.photo) + '" alt=""><div><b>' + esc(first(a.name)) + "</b></div></div>";
@@ -402,6 +402,9 @@
           (STORY ? '<a class="sticker url pop" style="--d:2.4s" href="https://www.redemptionrescueinc.com/adopt" target="_top">Meet our adoptable pets →</a>' : "");
       } },
     ].filter(Boolean);
+    // Recording version: must stay under 90 seconds, so it skips girls vs. boys and love at first sight
+    // (above) and plays the rest slightly faster. The thank-you scene keeps playing until you stop.
+    if (!STORY) scenes.forEach(function (sc, i) { if (i < scenes.length - 1) sc.ms = Math.round(sc.ms * 0.94); });
     total = scenes.slice(0, -1).reduce(function (t, sc) { return t + sc.ms; }, 0);
     barsEl.innerHTML = scenes.map(function () { return "<i><b></b></i>"; }).join("");
     return pool;
