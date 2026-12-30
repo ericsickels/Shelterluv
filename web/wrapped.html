@@ -21,11 +21,9 @@
   .h { font-family: Solway, Georgia, serif; font-weight: 800; letter-spacing: -.02em; line-height: .95; }
 
   /* story progress */
-  .bars { position: absolute; z-index: 20; top: 2.2cqh; left: 3cqw; right: 3cqw; display: flex; gap: 1cqw; }
-  .bars i { flex: 1; height: .45cqh; border-radius: 9px; background: rgba(255,255,255,.35); overflow: hidden; }
-  .bars i b { display: block; height: 100%; width: 0; background: #fff; }
-  .brand { position: absolute; z-index: 20; top: 4cqh; left: 3cqw; display: flex; align-items: center; gap: 1.6cqw; font-weight: 700; font-size: 2.3cqw; opacity: .95; }
-  .brand img { width: 6.5cqw; height: 6.5cqw; border-radius: 50%; background: #fff; }
+  /* one continuous, thin progress line along the bottom (fades out on the last scene, which plays on) */
+  .prog { position: absolute; z-index: 20; left: 0; bottom: 0; height: .35cqh; width: 0; background: rgba(255,255,255,.6); transition: opacity 1s; }
+  .prog.gone { opacity: 0; }
 
   .scene { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 10cqh 7cqw 8cqh; overflow: hidden; }
   .scene > * { position: relative; z-index: 2; }
@@ -136,14 +134,12 @@
   .overlay .go[disabled] { background: #444; color: #aaa; }
   .meter { width: 60cqw; height: 1cqh; border-radius: 9px; background: #333; overflow: hidden; }
   .meter b { display: block; height: 100%; width: 0; background: #fff36b; transition: width .2s; }
-  .paused .bars i b { animation-play-state: paused !important; }
   .paused .scene * { animation-play-state: paused !important; }
 </style>
 </head>
 <body>
 <div class="frame" id="frame">
-  <div class="bars" id="bars"></div>
-  <div class="brand" id="brand"><img src="/fieldguide-icon-192.png" alt="">Redemption Rescue</div>
+  <div class="prog" id="prog"></div>
   <div id="stage"></div>
   <div class="overlay" id="start">
     <div class="h">Year Wrapped</div>
@@ -156,7 +152,7 @@
 <script>
 (function () {
   var Q = new URLSearchParams(location.search);
-  var stage = document.getElementById("stage"), barsEl = document.getElementById("bars"), frame = document.getElementById("frame");
+  var stage = document.getElementById("stage"), prog = document.getElementById("prog"), frame = document.getElementById("frame");
   var R, scenes = [], cur = -1, timer = null, paused = false, started = false;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -249,14 +245,14 @@
           '<div class="sticker url pop" style="--d:2.2s">redemptionrescueinc.com/adopt</div>';
       } },
     ].filter(Boolean);
-    barsEl.innerHTML = scenes.map(function () { return "<i><b></b></i>"; }).join("");
+    total = scenes.slice(0, -1).reduce(function (t, sc) { return t + sc.ms; }, 0);
     return pool;
   }
 
   function show(i) {
     clearTimeout(timer);
     if (i < 0) i = 0;
-    if (i >= scenes.length) { paused = true; frame.classList.add("paused"); return; }   // stop on the last scene
+    if (i >= scenes.length) i = scenes.length - 1;
     cur = i;
     var sc = scenes[i], el = document.createElement("div");
     el.className = "scene " + sc.cls;
@@ -264,21 +260,25 @@
     stage.innerHTML = ""; stage.appendChild(el);
     void el.offsetWidth; el.classList.add("in");
     if (sc.enter) sc.enter(el);
-    [].forEach.call(barsEl.children, function (bar, j) {
-      var b = bar.firstChild; b.style.animation = "none"; b.style.width = j < i ? "100%" : "0";
-      if (j === i) { void b.offsetWidth; b.style.animation = "grow " + sc.ms + "ms linear forwards"; }
-    });
+    var last = i === scenes.length - 1;
+    before = scenes.slice(0, i).reduce(function (t, x) { return t + x.ms; }, 0);
+    prog.classList.toggle("gone", last);
     remaining = sc.ms; stamp = Date.now();
-    if (!paused) timer = setTimeout(function () { show(i + 1); }, sc.ms);
+    if (!paused && !last) timer = setTimeout(function () { show(i + 1); }, sc.ms);   // the last scene plays on until you stop recording
   }
-  var remaining = 0, stamp = 0;
-  var st = document.createElement("style"); st.textContent = "@keyframes grow { from { width: 0 } to { width: 100% } }"; document.head.appendChild(st);
+  var remaining = 0, stamp = 0, before = 0, total = 1;
+  (function tick() {   // progress line: overall time through the story
+    if (started && cur >= 0 && cur < scenes.length - 1) {
+      var left = paused ? remaining : remaining - (Date.now() - stamp);
+      prog.style.width = Math.min(100, (before + scenes[cur].ms - Math.max(0, left)) / total * 100) + "%";
+    } else if (cur === scenes.length - 1) prog.style.width = "100%";
+    requestAnimationFrame(tick);
+  })();
   function togglePause() {
     if (!started) return;
-    if (cur >= scenes.length - 1 && paused && Date.now() - stamp > scenes[cur].ms) { paused = false; frame.classList.remove("paused"); return show(0); }
     paused = !paused; frame.classList.toggle("paused", paused);
     if (paused) { clearTimeout(timer); remaining -= Date.now() - stamp; }
-    else { stamp = Date.now(); timer = setTimeout(function () { show(cur + 1); }, Math.max(300, remaining)); }
+    else { stamp = Date.now(); if (cur < scenes.length - 1) timer = setTimeout(function () { show(cur + 1); }, Math.max(300, remaining)); }
   }
   frame.addEventListener("click", function (e) {
     if (!started || e.target.closest(".overlay")) return;
