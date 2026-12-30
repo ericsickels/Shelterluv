@@ -8,6 +8,8 @@ find web -maxdepth 1 -type f -exec cp {} site/ \;
 mkdir -p site/planner && cp -r web/planner/app site/planner/
 # The field guide lives at /fieldguide/ (its home-screen app starts there); the old /fieldguide.html points to it.
 mv site/fieldguide.html site/fieldguide/index.html
+# The shareable Year Wrapped story (same page as /wrapped, story-style with the adopt link)
+cp site/wrapped.html site/year-in-review.html
 printf '/fieldguide.html /fieldguide/ 301\n' > site/_redirects
 cat > site/_headers <<'H'
 /*

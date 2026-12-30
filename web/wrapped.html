@@ -7,9 +7,15 @@
 <meta name="theme-color" content="#000000">
 <title>Redemption Rescue · Year Wrapped</title>
 <link rel="icon" href="/fieldguide-icon-192.png">
+<meta property="og:title" content="Redemption Rescue · Our Year Wrapped">
+<meta property="og:description" content="Every happy ending from this year at Redemption Rescue, in one little story. 💚">
+<meta property="og:image" content="https://animals.redemptionrescueinc.com/fieldguide-icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Solway:wght@700;800&family=Inter:wght@500;700;900&display=swap" rel="stylesheet">
 <!--
+  Two versions from this one file:
+    /wrapped          recording version: thin bottom progress line, no avatar, no link, last scene plays on.
+    /year-in-review   shareable version: story-style segments + avatar, hold to pause, ends on the adopt link.
   "Year Wrapped" story for screen-recording to social (9:16). Data: /stats.json "recap" (December–January).
   Tap to play after photos load. Tap right/left (or arrow keys) for next/previous, space to pause, ?scene=N to jump.
 -->
@@ -24,6 +30,17 @@
   /* one continuous, thin progress line along the bottom (fades out on the last scene, which plays on) */
   .prog { position: absolute; z-index: 20; left: 0; bottom: 0; height: .35cqh; width: 0; background: rgba(255,255,255,.6); transition: opacity 1s; }
   .prog.gone { opacity: 0; }
+  .story .prog { display: none; }
+  /* shareable version: story segments + avatar */
+  .bars { display: none; position: absolute; z-index: 20; top: 2.2cqh; left: 3cqw; right: 3cqw; gap: 1cqw; }
+  .bars i { flex: 1; height: .45cqh; border-radius: 9px; background: rgba(255,255,255,.35); overflow: hidden; }
+  .bars i b { display: block; height: 100%; width: 0; background: #fff; }
+  .brand { display: none; position: absolute; z-index: 20; top: 4cqh; left: 3cqw; align-items: center; gap: 1.6cqw; font-weight: 700; font-size: 3.2cqw; text-shadow: 0 .2cqw .8cqw rgba(0,0,0,.25); }
+  .brand img { width: 7cqw; height: 7cqw; border-radius: 50%; background: #fff; }
+  .story .bars, .story .brand { display: flex; }
+  .s-end a.url { text-decoration: none; display: inline-block; }
+  .again { position: absolute; z-index: 20; bottom: 3.5cqh; left: 0; right: 0; text-align: center; font-size: 3.4cqw; font-weight: 700; opacity: 0; transition: opacity 1s; pointer-events: none; }
+  .again.on { opacity: .8; }
 
   .scene { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 10cqh 7cqw 8cqh; overflow: hidden; }
   .scene > * { position: relative; z-index: 2; }
@@ -209,18 +226,27 @@
 <body>
 <div class="frame" id="frame">
   <div class="prog" id="prog"></div>
+  <div class="bars" id="bars"></div>
+  <div class="brand"><img src="/fieldguide-icon-192.png" alt="">Redemption Rescue</div>
+  <div class="again" id="again">Tap to watch again ↺</div>
   <div id="stage"></div>
   <div class="overlay" id="start">
     <div class="h">Year Wrapped</div>
     <p id="msg">Getting this year's happy endings…</p>
     <div class="meter"><b id="meter"></b></div>
     <button class="go" id="go" disabled>Loading…</button>
-    <p style="font-size:3.4cqw">Start your screen recording, then tap Play.<br>Tap right / left to skip · space to pause</p>
+    <p id="tip" style="font-size:3.4cqw">Start your screen recording, then tap Play.<br>Tap right / left to skip · space to pause</p>
   </div>
 </div>
 <script>
 (function () {
   var Q = new URLSearchParams(location.search);
+  var STORY = !/wrapped/.test(location.pathname) || Q.get("story") === "1";   // the shareable version
+  if (STORY) {
+    document.getElementById("frame").classList.add("story");
+    document.getElementById("tip").innerHTML = "Tap the right side to skip ahead, the left to go back.<br>Press and hold to pause.";
+  }
+  var barsEl = document.getElementById("bars"), againEl = document.getElementById("again"), againTimer = null;
   var stage = document.getElementById("stage"), prog = document.getElementById("prog"), frame = document.getElementById("frame");
   var preloadOnly = [], R, scenes = [], cur = -1, timer = null, paused = false, started = false;
 
@@ -359,10 +385,12 @@
           '<div class="pop" style="--d:.1s"><img class="logo spin" src="/fieldguide-icon-512.png" alt=""></div>' +
           '<div class="ty h pop" style="--d:.4s">Thank you!</div>' +
           '<div class="who pop" style="--d:.8s">To every adopter, foster, volunteer and donor who made ' + Y + " so special.</div>" +
-          '<div class="next h pop" style="--d:1.6s">Here\'s to ' + (r.year + 1) + " 💚</div>";
+          '<div class="next h pop" style="--d:1.6s">Here\'s to ' + (r.year + 1) + " 💚</div>" +
+          (STORY ? '<a class="sticker url pop" style="--d:2.4s" href="https://www.redemptionrescueinc.com/adopt" target="_top">Meet our adoptable pets →</a>' : "");
       } },
     ].filter(Boolean);
     total = scenes.slice(0, -1).reduce(function (t, sc) { return t + sc.ms; }, 0);
+    barsEl.innerHTML = scenes.map(function () { return "<i><b></b></i>"; }).join("");
     return pool;
   }
 
@@ -380,6 +408,8 @@
     var last = i === scenes.length - 1;
     before = scenes.slice(0, i).reduce(function (t, x) { return t + x.ms; }, 0);
     prog.classList.toggle("gone", last);
+    clearTimeout(againTimer); againEl.classList.remove("on");
+    if (STORY && last) againTimer = setTimeout(function () { againEl.classList.add("on"); }, sc.ms);
     remaining = sc.ms; stamp = Date.now();
     if (!paused && !last) timer = setTimeout(function () { show(i + 1); }, sc.ms);   // the last scene plays on until you stop recording
   }
@@ -389,6 +419,10 @@
       var left = paused ? remaining : remaining - (Date.now() - stamp);
       prog.style.width = Math.min(100, (before + scenes[cur].ms - Math.max(0, left)) / total * 100) + "%";
     } else if (cur === scenes.length - 1) prog.style.width = "100%";
+    if (STORY && started && cur >= 0) {
+      var segLeft = paused ? remaining : remaining - (Date.now() - stamp), pct = Math.min(100, Math.max(0, (1 - segLeft / scenes[cur].ms) * 100));
+      [].forEach.call(barsEl.children, function (bar, j) { bar.firstChild.style.width = (j < cur ? 100 : j > cur ? 0 : pct) + "%"; });
+    }
     requestAnimationFrame(tick);
   })();
   function togglePause() {
@@ -397,8 +431,17 @@
     if (paused) { clearTimeout(timer); remaining -= Date.now() - stamp; }
     else { stamp = Date.now(); if (cur < scenes.length - 1) timer = setTimeout(function () { show(cur + 1); }, Math.max(300, remaining)); }
   }
+  // Shareable version: press and hold to pause, like a story.
+  var holdT = null, held = false;
+  frame.addEventListener("pointerdown", function (e) {
+    if (!STORY || !started || e.target.closest("a, .overlay")) return;
+    held = false; holdT = setTimeout(function () { if (!paused) { held = true; togglePause(); } }, 280);
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (t) { frame.addEventListener(t, function () { clearTimeout(holdT); if (held && paused) togglePause(); }); });
+  frame.addEventListener("contextmenu", function (e) { if (STORY) e.preventDefault(); });
   frame.addEventListener("click", function (e) {
-    if (!started || e.target.closest(".overlay")) return;
+    if (!started || e.target.closest(".overlay, a")) return;
+    if (held) { held = false; return; }
     var x = e.clientX - frame.getBoundingClientRect().left;
     paused = false; frame.classList.remove("paused");
     show(x < frame.clientWidth * .3 ? cur - 1 : cur + 1 >= scenes.length ? 0 : cur + 1);
