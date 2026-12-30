@@ -13,22 +13,33 @@ const TYPES = {
   html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8",
   json: "application/json; charset=utf-8", webmanifest: "application/manifest+json", png: "image/png",
   jpg: "image/jpeg", jpeg: "image/jpeg", svg: "image/svg+xml", pdf: "application/pdf", ico: "image/x-icon",
+  mp3: "audio/mpeg",
 };
 const bytes = {};   // decoded once per worker instance
 
 // An embedded site file as a Response (or null). Pages, data and widget scripts/styles are rechecked every 5 minutes
 // so changes reach visitors quickly; images and PDFs can be kept for an hour.
-function staticFile(key, head) {
+function staticFile(key, head, range) {
   if (!FILES[key]) return null;
   if (!bytes[key]) bytes[key] = Uint8Array.from(atob(FILES[key]), (c) => c.charCodeAt(0));
-  const ext = key.split(".").pop().toLowerCase();
-  return new Response(head ? null : bytes[key], {
-    headers: {
-      "Content-Type": TYPES[ext] || "application/octet-stream",
-      "Access-Control-Allow-Origin": "*",
-      "Cache-Control": /^(html|json|webmanifest|js|css)$/.test(ext) ? "public, max-age=300" : "public, max-age=3600",
-    },
-  });
+  const ext = key.split(".").pop().toLowerCase(), all = bytes[key];
+  const headers = {
+    "Content-Type": TYPES[ext] || "application/octet-stream",
+    "Access-Control-Allow-Origin": "*",
+    "Cache-Control": /^(html|json|webmanifest|js|css)$/.test(ext) ? "public, max-age=300" : "public, max-age=3600",
+  };
+  // Byte ranges (audio only): iPhone Safari won't play audio without them.
+  if (ext === "mp3") headers["Accept-Ranges"] = "bytes";
+  const m = range && /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+  if (m && (m[1] || m[2])) {
+    let start = m[1] ? parseInt(m[1], 10) : Math.max(0, all.length - parseInt(m[2], 10));
+    let end = m[1] && m[2] ? Math.min(parseInt(m[2], 10), all.length - 1) : all.length - 1;
+    if (start >= all.length || start > end) return new Response(null, { status: 416, headers: Object.assign(headers, { "Content-Range": "bytes */" + all.length }) });
+    Object.assign(headers, { "Content-Range": "bytes " + start + "-" + end + "/" + all.length, "Content-Length": String(end - start + 1) });
+    return new Response(head ? null : all.subarray(start, end + 1), { status: 206, headers });
+  }
+  headers["Content-Length"] = String(all.length);
+  return new Response(head ? null : all, { headers });
 }
 
 export default {
@@ -61,7 +72,7 @@ export default {
     if (path.endsWith("/")) path += "index.html";
     let key = path.slice(1);
     if (!FILES[key] && FILES[key + ".html"]) key += ".html";   // /screen -> screen.html
-    return staticFile(key, request.method === "HEAD") ||
+    return staticFile(key, request.method === "HEAD", /\.mp3$/.test(key) ? request.headers.get("range") : null) ||
       new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain", "Access-Control-Allow-Origin": "*" } });
   },
 };
