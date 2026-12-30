@@ -7,12 +7,12 @@
 <meta name="theme-color" content="#000000">
 <title>Tails of 2026 🐾 Redemption Rescue</title>
 <link rel="icon" href="/fieldguide-icon-192.png">
-<meta name="description" content="231 pets found their families this year at Redemption Rescue. Tap to watch the story 💚">
+<meta name="description" content="232 pets found their families this year at Redemption Rescue. Tap to watch the story 💚">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Redemption Rescue">
 <meta property="og:url" content="https://animals.redemptionrescueinc.com/year-in-review">
 <meta property="og:title" content="Tails of 2026 🐾 Our year in happy endings">
-<meta property="og:description" content="231 pets found their families this year. Tap to watch the story 💚">
+<meta property="og:description" content="232 pets found their families this year. Tap to watch the story 💚">
 <meta property="og:image" content="https://animals.redemptionrescueinc.com/tails-preview.jpg">
 <meta property="og:image:secure_url" content="https://animals.redemptionrescueinc.com/tails-preview.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -21,7 +21,7 @@
 <meta property="og:image:alt" content="Tails of 2026: a collage of adopted dogs and cats with a play button">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Tails of 2026 🐾 Our year in happy endings">
-<meta name="twitter:description" content="231 pets found their families this year. Tap to watch the story 💚">
+<meta name="twitter:description" content="232 pets found their families this year. Tap to watch the story 💚">
 <meta name="twitter:image" content="https://animals.redemptionrescueinc.com/tails-preview.jpg">
 <link rel="apple-touch-icon" href="/fieldguide-icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -234,13 +234,30 @@
   @keyframes fall { to { transform: translateY(110cqh) rotate(720deg); } }
 
   /* start / end overlays */
-  .overlay { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3cqh; text-align: center; padding: 8cqw; background: #111; }
-  .overlay .h { font-size: 11cqw; color: #fff36b; }
-  .overlay p { font-size: 4.2cqw; opacity: .85; line-height: 1.4; }
-  .overlay .go { padding: 2.2cqh 9cqw; border-radius: 999px; border: 0; background: #ff4f9a; color: #fff; font: 900 6cqw Inter, sans-serif; cursor: pointer; }
-  .overlay .go[disabled] { background: #444; color: #aaa; }
-  .meter { width: 60cqw; height: 1cqh; border-radius: 9px; background: #333; overflow: hidden; }
-  .meter b { display: block; height: 100%; width: 0; background: #fff36b; transition: width .2s; }
+  /* start screen: a teaser of the first slide */
+  .overlay { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8cqw; background: #ff4f9a; overflow: hidden; }
+  .overlay .sb { position: absolute; border-radius: 50%; animation: float 7s ease-in-out infinite alternate; }
+  .overlay > *:not(.sb):not(.pols) { position: relative; z-index: 3; }
+  .slogo { width: 22cqw; height: 22cqw; border-radius: 50%; background: #fff; padding: 1.2cqw; box-shadow: 0 2cqw 6cqw rgba(0,0,0,.25); margin-bottom: 3cqh; }
+  .swr { font-size: 7cqw; background: #1b1b1b; color: #fff36b; rotate: -6deg; }
+  .syr { font-size: 36cqw; color: #fff36b; line-height: .95; margin: 1cqh 0 1.5cqh; text-shadow: 0 1cqw 0 rgba(0,0,0,.12); }
+  .ssub { font-size: 5cqw; font-weight: 800; }
+  .overlay .go { width: 24cqw; height: 24cqw; margin-top: 5cqh; border-radius: 50%; border: 0; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2cqw 6cqw rgba(0,0,0,.3); transition: transform .2s, opacity .3s; }
+  .overlay .go i { display: block; margin-left: 2cqw; border-left: 8.5cqw solid #ff4f9a; border-top: 5.4cqw solid transparent; border-bottom: 5.4cqw solid transparent; }
+  .overlay .go[disabled] { opacity: .55; cursor: default; }
+  .overlay .go:not([disabled]) { animation: pulse 1.6s ease-out infinite; }
+  .overlay .go:not([disabled]):active { transform: scale(.94); }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.7), 0 2cqw 6cqw rgba(0,0,0,.3); } 100% { box-shadow: 0 0 0 6cqw rgba(255,255,255,0), 0 2cqw 6cqw rgba(0,0,0,.3); } }
+  .overlay p { font-size: 3.6cqw; font-weight: 700; line-height: 1.4; margin-top: 2.4cqh; opacity: .92; }
+  .overlay p { max-width: 70cqw; }
+  .overlay #tip { font-size: 3.1cqw; font-weight: 600; margin-top: 1.2cqh; opacity: .8; }
+  .meter { width: 40cqw; height: .8cqh; border-radius: 9px; background: rgba(255,255,255,.3); overflow: hidden; margin-top: 2.4cqh; transition: opacity .4s; }
+  .meter b { display: block; height: 100%; width: 0; background: #fff; transition: width .2s; }
+  .meter.done { opacity: 0; height: 0; margin: 0; }
+  .pols { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .pols .pl { position: absolute; width: 23cqw; background: #fff; padding: 1.3cqw 1.3cqw 4cqw; border-radius: 1cqw; box-shadow: 0 2cqw 5cqw rgba(0,0,0,.28); opacity: 0; transform: scale(.6) rotate(var(--r)); transition: opacity .6s, transform .7s cubic-bezier(.2,1.5,.4,1); }
+  .pols .pl.on { opacity: 1; transform: scale(1) rotate(var(--r)); }
+  .pols .pl img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .6cqw; }
   .paused .scene * { animation-play-state: paused !important; }
 </style>
 </head>
@@ -253,10 +270,17 @@
   <div class="again" id="again">Tap to watch again ↺</div>
   <div id="stage"></div>
   <div class="overlay" id="start">
-    <div class="h" id="ttl">Tails of the Year</div>
+    <div class="sb" style="width:70cqw;height:70cqw;left:-24cqw;top:-10cqh;background:#ff86bd"></div>
+    <div class="sb" style="width:46cqw;height:46cqw;left:66cqw;top:10cqh;background:#ffb2d6;animation-delay:-2s"></div>
+    <div class="sb" style="width:58cqw;height:58cqw;left:60cqw;top:72cqh;background:#ff2f86;animation-delay:-4s"></div>
+    <div class="pols" id="pols"></div>
+    <img class="slogo" src="/fieldguide-icon-512.png" alt="Redemption Rescue">
+    <div class="sticker swr">Tails of</div>
+    <div class="syr h" id="syr">&nbsp;</div>
+    <div class="ssub">Our year in happy endings 🐾</div>
+    <button class="go" id="go" disabled aria-label="Play"><i></i></button>
+    <div class="meter" id="meterBox"><b id="meter"></b></div>
     <p id="msg">Getting this year's happy endings…</p>
-    <div class="meter"><b id="meter"></b></div>
-    <button class="go" id="go" disabled>Loading…</button>
     <p id="tip" style="font-size:3.4cqw">Start your screen recording, then tap Play.<br>Tap right / left to skip · space to pause</p>
   </div>
 </div>
@@ -517,15 +541,26 @@
   });
 
   var go = document.getElementById("go"), msg = document.getElementById("msg"), meter = document.getElementById("meter");
+  document.getElementById("syr").textContent = (function () { var d = new Date(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); })();
+  function teaserPhotos(pool) {   // a few adoptee polaroids drift in around the start screen
+    var spots = [[-6, 2, -10], [80, 5, 9], [-8, 84, 8], [82, 81, -8]], el = document.getElementById("pols");
+    pool.filter(function (a) { return a.photo; }).slice(0, 4).forEach(function (a, i) {
+      var d = document.createElement("div"); d.className = "pl";
+      d.style.cssText = "left:" + spots[i][0] + "cqw;top:" + spots[i][1] + "cqh;--r:" + spots[i][2] + "deg";
+      d.innerHTML = '<img src="' + esc(a.photo) + '" alt="">'; el.appendChild(d);
+      setTimeout(function () { d.classList.add("on"); }, 150 + i * 220);
+    });
+  }
   fetch("/stats.json?v=" + Math.floor(Date.now() / 600000)).then(function (r) { return r.json(); }).then(function (d) {
     R = d.recap;
-    if (!R) { msg.textContent = "The year in review is available in December and January."; go.textContent = "Check back in December"; return; }
+    if (!R) { msg.textContent = "The year in review is available in December and January."; document.getElementById("meterBox").classList.add("done"); return; }
     var pool = build(R), urls = ["/fieldguide-icon-512.png"].concat(pool.map(function (a) { return a.photo; }), preloadOnly), done = 0;
     msg.textContent = "Loading " + pool.length + " happy faces…";
     var ready = function () {
-      document.getElementById("ttl").textContent = "Tails of " + R.year;
-      msg.textContent = "Ready! " + R.count + " happy endings in " + R.year + ".";
-      go.disabled = false; go.textContent = "▶ Play";
+      document.getElementById("syr").textContent = R.year;
+      document.getElementById("meterBox").classList.add("done");
+      msg.textContent = "Tap to watch " + R.count + " happy endings";
+      go.disabled = false; teaserPhotos(pool);
       if (Q.get("autoplay") === "1") go.click();
     };
     var tick = function () { done++; meter.style.width = Math.round(done / urls.length * 100) + "%"; if (done === urls.length) ready(); };
