@@ -18,6 +18,7 @@ const DEFAULTS = {
   TRIAL_DAYS: "30",   // an adoption returned within this many days doesn't restart an animal's days-waiting count
   SHELTER_TIMEZONE: "America/New_York",
   EVENTS_URL: "https://www.redemptionrescueinc.com/events?format=json",
+  RECAP_HIDE: "9703",   // Shelterluv IDs counted in totals but never named or pictured in the year in review (/wrapped, counter)
 };
 const ADOPTED_STATUS = "Healthy In Home";
 const MAX_AGE = { custody: 30 * 60, adoptions: 60 * 60, events: 30 * 60, wishlist: 8 * 60 * 60 };   // wish list: at most 3 times a day
@@ -181,6 +182,7 @@ async function buildAdoptions(env) {
   const all = new Map();
   (await getAll(env, "animals", "animals", {}, (a) => ({
     iid: a["Internal-ID"], ID: a.ID, Name: a.Name, Type: a.Type, Sex: a.Sex, Age: a.Age, Breed: a.Breed, Status: a.Status,
+    dob: parseInt(a.DOBUnixTime || 0, 10) || null, intake: parseInt(a.LastIntakeUnixTime || 0, 10) || null,
     photo: a.CoverPhoto || (a.Photos || [])[0] || null,
   }))).forEach((a) => all.set(a.iid, a));
 
@@ -204,13 +206,14 @@ async function buildAdoptions(env) {
   };
   // Recap: per month of the recap year, counts plus a few adopted animals with photos (newest first).
   let recap = null;
+  const hidden = new Set(cfg(env, "RECAP_HIDE").split(",").map((x) => x.trim()).filter(Boolean));
   if (recapYear) {
     const months = [];
     for (let mo = 1; mo <= 12; mo++) {
       const a = tzMidnight(recapYear, mo, 1, tz), b = tzMidnight(recapYear, mo + 1, 1, tz);
       const c = count(monthName(a + 86400000, tz), a, Math.min(b, recapEnd));
       const animals = placed.filter(([, t]) => a / 1000 <= t && t < b / 1000).sort((x, y) => y[1] - x[1])
-        .map(([iid]) => all.get(iid)).filter((x) => x && x.photo).slice(0, 8)
+        .map(([iid]) => all.get(iid)).filter((x) => x && x.photo && !hidden.has(String(x.ID))).slice(0, 8)
         .map((x) => ({ name: (x.Name || "").trim(), type: x.Type, photo: x.photo }));
       months.push(Object.assign(c, { short: c.label.slice(0, 3), future: a > nowMs, animals }));
     }
@@ -219,9 +222,28 @@ async function buildAdoptions(env) {
     const tries = new Map();
     for (const [t, iid] of adoptions) if (recapStart / 1000 <= t && t < recapEnd / 1000) tries.set(iid, (tries.get(iid) || 0) + 1);
     const secondChances = placed.filter(([iid, t]) => (tries.get(iid) || 0) > 1 && recapStart / 1000 <= t && t < recapEnd / 1000)
-      .sort((x, y) => (tries.get(y[0]) - tries.get(x[0])) || (y[1] - x[1])).map(([iid, t]) => [all.get(iid), t]).filter(([x]) => x && x.photo)
+      .sort((x, y) => (tries.get(y[0]) - tries.get(x[0])) || (y[1] - x[1])).map(([iid, t]) => [all.get(iid), t]).filter(([x]) => x && x.photo && !hidden.has(String(x.ID)))
       .slice(0, 6).map(([x, t]) => ({ name: (x.Name || "").trim(), type: x.Type, photo: x.photo, tries: tries.get(x.iid), adoptedDate: tzDate(t * 1000, tz) }));
-    recap = { year: recapYear, count: total.count, dogs: total.dogs, cats: total.cats, other: total.other, months, secondChances };
+    // Fun facts about the year's adopted animals (all counted; RECAP_HIDE animals are never named).
+    const inYear = placed.filter(([, t]) => recapStart / 1000 <= t && t < recapEnd / 1000).map(([iid, t]) => [all.get(iid), t]).filter(([x]) => x);
+    const returned = new Set(returns.map(([, iid]) => iid));
+    const pick = (x, extra) => Object.assign({ name: (x.Name || "").trim(), type: x.Type, photo: x.photo }, extra);
+    const shown = (x) => x.photo && !hidden.has(String(x.ID));
+    const stay = inYear.filter(([x, t]) => x.intake && t >= x.intake).map(([x, t]) => [x, Math.floor((t - x.intake) / 86400)]);
+    const avg = (type) => { const d = stay.filter(([x]) => x.Type === type).map(([, n]) => n); return d.length ? Math.round(d.reduce((a, b) => a + b, 0) / d.length) : null; };
+    const longest = stay.filter(([x]) => shown(x)).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([x, n]) => pick(x, { days: n }));
+    // Fastest: skip same-day records (usually entered on adoption day) and anyone who came back this year.
+    const fastest = stay.filter(([x, n]) => n >= 1 && shown(x) && !returned.has(x.iid) && (tries.get(x.iid) || 0) <= 1).sort((a, b) => a[1] - b[1]).slice(0, 3).map(([x, n]) => pick(x, { days: n }));
+    const breedName = (b) => { b = String(b || "").split(/[\/,]/)[0].trim(); return /^mixed breed/i.test(b) ? "Mixed breed" : b.replace(/^Domestic /, "Domestic ").replace(/\s*\(.*\)$/, ""); };
+    const topBreeds = (type) => { const c = new Map(); inYear.filter(([x]) => x.Type === type).forEach(([x]) => { const b = breedName(x.Breed); if (b) c.set(b, (c.get(b) || 0) + 1); }); return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, count]) => ({ name, count })); };
+    const ageAt = ([x, t]) => x.dob ? (t - x.dob) / (86400 * 30.44) : null;
+    const ages = { babies: 0, adults: 0, seniors: 0 };
+    inYear.forEach((r) => { const m = ageAt(r); if (m == null) return; ages[m < 12 ? "babies" : m < 84 ? "adults" : "seniors"]++; });
+    const oldest = inYear.filter(([x]) => shown(x) && ageAt([x, 0]) !== null).map((r) => [r[0], ageAt(r)]).filter(([, m]) => m >= 84)
+      .sort((a, b) => b[1] - a[1]).slice(0, 3).map(([x, m]) => pick(x, { years: Math.floor(m / 12) }));
+    const sexes = { girls: inYear.filter(([x]) => x.Sex === "Female").length, boys: inYear.filter(([x]) => x.Sex === "Male").length };
+    const facts = { daysToHome: { dogs: avg("Dog"), cats: avg("Cat") }, longest, fastest, breeds: { dogs: topBreeds("Dog"), cats: topBreeds("Cat") }, ages, oldest, sexes };
+    recap = { year: recapYear, count: total.count, dogs: total.dogs, cats: total.cats, other: total.other, months, secondChances, facts };
   }
   return {
     adopted: listFile(adopted),
