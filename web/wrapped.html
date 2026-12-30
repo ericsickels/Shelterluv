@@ -263,21 +263,21 @@
     var Y = String(r.year);
 
     scenes = [
-      { ms: 5200, cls: "s-intro", html: function () {
+      { ms: 5600, cls: "s-intro", html: function () {
         return blobs(["#ff86bd", "#ffb2d6", "#ff2f86", "#ffd1e6"]) +
           '<img class="logo pop" style="--d:.1s" src="/fieldguide-icon-512.png" alt="">' +
           '<div class="year h">' + Y.split("").map(function (d, i) { return '<span style="--i:' + i + '">' + d + "</span>"; }).join("") + "</div>" +
           '<div class="sticker wr pop" style="--d:1s">Wrapped</div>' +
           '<div class="sub pop" style="--d:1.4s">Our year in happy endings 🐾</div>';
       } },
-      { ms: 6000, cls: "s-num", html: function () {
+      { ms: 7000, cls: "s-num", html: function () {
         return blobs(["#e2ff7a", "#a8e01a", "#f3ffbe"]) +
           '<div class="lead pop" style="--d:.1s">This year, you helped</div>' +
           '<div class="big h pop" style="--d:.4s" data-count="' + r.count + '">0</div>' +
           '<div class="after pop" style="--d:.8s">animals find their forever families</div>' +
           '<div class="sticker rate pop" style="--d:2.4s">That\'s one every ' + perDay + " days!</div>";
       }, enter: function (el) { setTimeout(function () { countUp(el.querySelector("[data-count]"), r.count, 1900); }, 450); } },
-      { ms: 6000, cls: "s-dc", html: function () {
+      { ms: 6800, cls: "s-dc", html: function () {
         var ph = function (a, x, y, d) { return a ? '<img class="ph pop" style="--d:' + d + "s;left:" + x + "cqw;top:" + y + '%" src="' + esc(a.photo) + '" alt="">' : ""; };
         return '<div class="half">' + ph(dog[0], 5, 16, .6) + ph(dog[1], 68, 54, .8) +
             '<div class="n h pop" style="--d:.2s">' + r.dogs + '</div><div class="lbl pop" style="--d:.35s">dogs 🐶</div><div class="pct pop" style="--d:.5s">' + Math.round(r.dogs / r.count * 100) + "% of adoptions</div></div>" +
@@ -285,20 +285,20 @@
           '<div class="half cats">' + ph(cat[0], 66, 6, 1.4) + ph(cat[1], 6, 54, 1.6) +
             '<div class="n h pop" style="--d:1.2s">' + r.cats + '</div><div class="lbl pop" style="--d:1.35s">cats 🐱</div><div class="pct pop" style="--d:1.5s">' + Math.round(r.cats / r.count * 100) + "% of adoptions</div></div>";
       } },
-      F && F.sexes && (F.sexes.girls + F.sexes.boys) ? { ms: 5200, cls: "s-gb", html: function () {
+      F && F.sexes && (F.sexes.girls + F.sexes.boys) ? { ms: 5800, cls: "s-gb", html: function () {
         var g = F.sexes.girls, b = F.sexes.boys;
         return blobs(["#ffe17a", "#ffc300"]) + '<div class="t h pop">Girls vs. boys</div>' +
           '<div class="gb"><div class="pop" style="--d:.3s"><b class="h">' + g + '</b><span>girls 🎀</span></div><div class="pop" style="--d:.6s"><b class="h">' + b + "</b><span>boys 🧢</span></div></div>" +
           '<div class="split pop" style="--d:.9s"><i class="g" data-w="' + Math.round(g / (g + b) * 100) + '"></i><i class="b" data-w="' + Math.round(b / (g + b) * 100) + '"></i></div>';
       }, enter: function (el) { setTimeout(function () { [].forEach.call(el.querySelectorAll(".split i"), function (i) { i.style.width = i.getAttribute("data-w") + "%"; }); }, 1200); } } : null,
-      { ms: 7200, cls: "s-race", html: function () {
+      { ms: 8200, cls: "s-race", html: function () {
         return blobs(["#1d3a8f", "#132a6e"]) + '<div class="t h pop">Month by month</div><div class="rows">' + months.map(function (m) {
           return '<div class="row' + (m === best ? " top" : "") + '" data-w="' + Math.max(8, Math.round(m.count / max * 100)) + '"><span class="m">' + esc(m.short) + '</span><div class="bar"><div class="fill"><span>' + m.count + "</span></div></div></div>";
         }).join("") + '</div><div class="note pop" style="--d:4.6s">' + months.length + " months. " + r.count + " families. 💙</div>";
       }, enter: function (el) {
         [].forEach.call(el.querySelectorAll(".row"), function (row, i) { setTimeout(function () { row.classList.add("go"); row.querySelector(".fill").style.width = row.getAttribute("data-w") + "%"; }, 500 + i * 280); });
       } },
-      { ms: 6200, cls: "s-best", html: function () {
+      { ms: 7000, cls: "s-best", html: function () {
         var pols = best.animals.slice(0, 5), rot = [-9, 6, -4, 10, -7], pos = [[0, 10], [26, 0], [52, 12], [14, 46], [42, 44]];
         return blobs(["#ffa45c", "#ff5e00", "#ffc38f"]) + confetti(26, ["#fff36b", "#fff", "#1b1b1b", "#ff4f9a"]) +
           '<div class="lead pop" style="--d:.1s">Our busiest month was</div>' +
@@ -306,19 +306,19 @@
           '<div class="cnt h pop" style="--d:.9s">' + best.count + " adoptions!</div>" +
           '<div class="pols">' + pols.map(function (a, i) { return '<figure class="pol" style="--d:' + (1.4 + i * .22) + "s;--r:" + rot[i] + "deg;left:" + pos[i][0] + "cqw;top:" + pos[i][1] + '%"><img src="' + esc(a.photo) + '" alt=""><figcaption>' + esc(first(a.name)) + "</figcaption></figure>"; }).join("") + "</div>";
       } },
-      F && F.daysToHome && F.daysToHome.dogs != null ? { ms: 6200, cls: "s-days", html: function () {
+      F && F.daysToHome && F.daysToHome.dogs != null ? { ms: 7600, cls: "s-days", html: function () {
         var wk = function (d) { var w = Math.round(d / 7); return d < 10 ? d + " days" : "~" + w + " week" + (w === 1 ? "" : "s"); };
         return blobs(["#ff8088", "#e63946"]) + '<div class="t h pop">How long until home?</div>' +
           '<div class="clock pop" style="--d:.5s"><div class="e">🐶</div><div><b class="h">' + wk(F.daysToHome.dogs) + "</b><small>for dogs, on average (" + F.daysToHome.dogs + " days)</small></div></div>" +
           (F.daysToHome.cats != null ? '<div class="clock pop" style="--d:1.2s"><div class="e">🐱</div><div><b class="h">' + wk(F.daysToHome.cats) + "</b><small>for cats, on average (" + F.daysToHome.cats + " days)</small></div></div>" : "");
       } } : null,
-      F && F.fastest && F.fastest.length >= 2 ? { ms: 6200, cls: "s-love", html: function () {
+      F && F.fastest && F.fastest.length >= 2 ? { ms: 6800, cls: "s-love", html: function () {
         return hearts(16) + '<div class="t h pop">Love at first sight</div><div class="st pop" style="--d:.3s">Some found their people almost instantly 💘</div>' +
           '<div class="trio">' + F.fastest.map(function (a, i) {
             return '<div class="card pop" style="--d:' + (.8 + i * .3) + 's"><span class="badge">' + a.days + (a.days === 1 ? " day!" : " days!") + '</span><img src="' + esc(a.photo) + '" alt=""><div><b>' + esc(first(a.name)) + "</b></div></div>";
           }).join("") + "</div>";
       } } : null,
-      F && F.longest && F.longest.length ? { ms: 7600, cls: "s-wait", html: function () {
+      F && F.longest && F.longest.length ? { ms: 8800, cls: "s-wait", html: function () {
         var top = F.longest[0], rest = F.longest.slice(1);
         return blobs(["#4d1fc0", "#26077a"]) + confetti(18, ["#ffd23f", "#fff"]) + '<div class="t h pop">Worth the wait</div>' +
           '<div class="hero pop" style="--d:.5s"><img src="' + esc(top.photo) + '" alt=""><div class="crown">👑</div></div>' +
@@ -326,13 +326,13 @@
           '<div class="cap pop" style="--d:1.4s">' + esc(first(top.name)) + " waited the longest for the perfect family, and found them! 💛</div>" +
           (rest.length ? '<div class="more pop" style="--d:2.4s">' + rest.map(function (a) { return '<div><img src="' + esc(a.photo) + '" alt="">' + esc(first(a.name)) + " · " + a.days + "d</div>"; }).join("") + "</div>" : "");
       } } : null,
-      F && F.breeds && F.breeds.dogs.length ? { ms: 6800, cls: "s-breed", html: function () {
+      F && F.breeds && F.breeds.dogs.length ? { ms: 8000, cls: "s-breed", html: function () {
         var list = F.breeds.dogs.slice(0, 5), top = list[0].count, cat = F.breeds.cats[0];
         return blobs(["#3ff0c1", "#04b386"]) + '<div class="t h pop">Top dogs</div><div class="rank">' + list.map(function (b, i) {
           return '<div class="rk pop" style="--d:' + (.4 + i * .25) + 's"><div class="no">' + (i + 1) + '</div><div><div class="nm"><span>' + esc(b.name) + (i === 0 && /mixed/i.test(b.name) ? " 🏆" : "") + "</span><span>" + b.count + '</span></div><div class="tr"><i data-w="' + Math.round(b.count / top * 100) + '"></i></div></div></div>';
         }).join("") + "</div>" + (cat ? '<div class="sticker cat pop" style="--d:2.2s">Top cat: ' + esc(cat.name) + " (" + cat.count + ")</div>" : "");
       }, enter: function (el) { [].forEach.call(el.querySelectorAll(".tr i"), function (i, k) { setTimeout(function () { i.style.width = i.getAttribute("data-w") + "%"; }, 700 + k * 250); }); } } : null,
-      F && F.ages ? { ms: 6600, cls: "s-age", html: function () {
+      F && F.ages ? { ms: 8000, cls: "s-age", html: function () {
         var A = F.ages, old = (F.oldest || []).slice(0, 2);
         return blobs(["#1aa6d4", "#0a6b8c"]) + '<div class="t h pop">Babies to golden oldies</div>' +
           '<div class="agr pop" style="--d:.4s"><div class="e">🍼</div><div><b class="h">' + A.babies + "</b><small>puppies &amp; kittens (under 1)</small></div></div>" +
@@ -340,7 +340,7 @@
           '<div class="agr pop" style="--d:1.2s"><div class="e">👑</div><div><b class="h">' + A.seniors + "</b><small>seniors (7+)</small></div></div>" +
           (old.length ? '<div class="gold pop" style="--d:2s"><span>' + old.map(function (a) { return '<img src="' + esc(a.photo) + '" alt="">'; }).join("") + "</span>Including " + old.map(function (a) { return esc(first(a.name)) + " (" + a.years + ")"; }).join(" &amp; ") + "</div>" : "");
       } } : null,
-      two.length >= 2 ? { ms: 7000, cls: "s-two", html: function () {
+      two.length >= 2 ? { ms: 8600, cls: "s-two", html: function () {
         return blobs(["#2fd9ca", "#008f83"]) +
           '<div class="t h pop" style="--d:.1s">Second chances</div>' +
           '<div class="st pop" style="--d:.4s">Sometimes home takes a few tries. These pups never gave up 💛</div>' +
