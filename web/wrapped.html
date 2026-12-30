@@ -121,6 +121,75 @@
   .s-end .next { font-size: 8cqw; margin-top: 5cqh; }
   .s-end .url { margin-top: 4cqh; font-size: 4.2cqw; background: #fff; color: #2e7d4f; }
 
+  /* girls vs boys */
+  .s-gb { background: #ffd23f; color: #2b1d00; }
+  .s-gb .t { font-size: 9cqw; margin-bottom: 5cqh; }
+  .gb { display: flex; gap: 6cqw; justify-content: center; }
+  .gb div { display: flex; flex-direction: column; align-items: center; }
+  .gb .h { font-size: 26cqw; }
+  .gb span { font-size: 6cqw; font-weight: 900; }
+  .split { width: 84cqw; height: 4.5cqh; border-radius: 999px; overflow: hidden; display: flex; margin-top: 5cqh; background: #fff3; }
+  .split i { display: block; height: 100%; width: 0; transition: width 1.4s cubic-bezier(.2,1,.3,1); }
+  .split .g { background: #ff4f9a; } .split .b { background: #3d7bff; }
+
+  /* days to home */
+  .s-days { background: #ff5964; }
+  .s-days .t { font-size: 9.5cqw; margin-bottom: 5cqh; }
+  .clock { width: 80cqw; display: grid; grid-template-columns: 22cqw 1fr; align-items: center; gap: 4cqw; text-align: left; background: rgba(255,255,255,.16); border-radius: 5cqw; padding: 3cqh 5cqw; margin-bottom: 3cqh; }
+  .clock .e { font-size: 16cqw; text-align: center; }
+  .clock .h { font-size: 10.5cqw; white-space: nowrap; }
+  .clock small { display: block; font-size: 4.2cqw; font-weight: 700; opacity: .9; margin-top: .6cqh; }
+
+  /* love at first sight */
+  .s-love { background: #ff9ecd; color: #4a0028; }
+  .s-love .t { font-size: 10cqw; }
+  .s-love .st { font-size: 5cqw; font-weight: 800; margin: 2cqh 0 4cqh; }
+  .trio { display: flex; gap: 3cqw; justify-content: center; }
+  .trio { margin-top: 3cqh; }
+  .trio .card { width: 27cqw; overflow: visible; }
+  .trio .card img { border-radius: 3cqw 3cqw 0 0; }
+  .trio .card img { aspect-ratio: 1; }
+  .trio .card b { font-size: 4.4cqw; }
+  .badge { position: absolute; top: -2.2cqh; left: 50%; translate: -50% 0; white-space: nowrap; padding: 1cqh 3cqw; border-radius: 999px; background: #e8005a; color: #fff; font-weight: 900; font-size: 3.6cqw; box-shadow: 0 1cqw 2cqw rgba(0,0,0,.2); }
+  .hearts { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .hearts i { position: absolute; bottom: -8cqh; font-style: normal; animation: rise linear infinite; opacity: .85; }
+  @keyframes rise { to { transform: translateY(-120cqh) rotate(25deg); } }
+
+  /* worth the wait */
+  .s-wait { background: #3a0ca3; }
+  .s-wait .t { font-size: 10cqw; color: #ffd23f; }
+  .s-wait .hero { position: relative; width: 50cqw; margin: 9cqh 0 2cqh; }
+  .s-wait .hero img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 50%; border: 1.6cqw solid #ffd23f; box-shadow: 0 0 0 2cqw rgba(255,210,63,.25), 0 3cqw 8cqw rgba(0,0,0,.4); }
+  .s-wait .crown { position: absolute; top: -6cqh; left: 50%; translate: -50% 0; font-size: 14cqw; }
+  .s-wait .big { font-size: 15cqw; color: #ffd23f; }
+  .s-wait .cap { font-size: 5cqw; font-weight: 800; max-width: 80cqw; margin-top: 1cqh; line-height: 1.25; }
+  .s-wait .more { display: flex; gap: 4cqw; margin-top: 3cqh; font-weight: 800; font-size: 3.8cqw; }
+  .s-wait .more div { display: flex; align-items: center; gap: 2cqw; background: rgba(255,255,255,.14); padding: 1cqh 3cqw 1cqh 1cqh; border-radius: 999px; }
+  .s-wait .more img { width: 9cqw; height: 9cqw; border-radius: 50%; object-fit: cover; }
+
+  /* top dogs */
+  .s-breed { background: #06d6a0; color: #00261c; justify-content: flex-start; padding-top: 13cqh; }
+  .s-breed .t { font-size: 11cqw; margin-bottom: 4cqh; }
+  .rank { width: 100%; display: flex; flex-direction: column; gap: 1.8cqh; }
+  .rk { display: grid; grid-template-columns: 9cqw 1fr; align-items: center; gap: 3cqw; text-align: left; }
+  .rk .no { font-family: Solway, serif; font-weight: 800; font-size: 8cqw; }
+  .rk .nm { font-weight: 900; font-size: 5cqw; display: flex; justify-content: space-between; }
+  .rk .tr { height: 2cqh; border-radius: 9px; background: rgba(0,38,28,.15); margin-top: .8cqh; overflow: hidden; }
+  .rk .tr i { display: block; height: 100%; width: 0; background: #00261c; border-radius: 9px; transition: width 1s cubic-bezier(.2,1,.3,1); }
+  .s-breed .cat { margin-top: 4cqh; font-size: 4.8cqw; font-weight: 800; background: #00261c; color: #06d6a0; }
+
+  /* babies to golden oldies */
+  .s-age { background: #118ab2; }
+  .s-age .t { font-size: 9cqw; margin-bottom: 4cqh; }
+  .agr { width: 84cqw; display: grid; grid-template-columns: 18cqw 1fr; align-items: center; gap: 4cqw; text-align: left; padding: 2cqh 0; border-bottom: .3cqw solid rgba(255,255,255,.25); }
+  .agr .e { font-size: 13cqw; text-align: center; }
+  .agr .h { font-size: 13cqw; }
+  .agr small { display: block; font-size: 4.4cqw; font-weight: 800; opacity: .9; }
+  .s-age .gold { display: flex; align-items: center; gap: 3cqw; margin-top: 4cqh; font-size: 4.2cqw; font-weight: 800; }
+  .s-age .gold span { display: flex; flex: none; }
+  .s-age .gold img { width: 13cqw; height: 13cqw; border-radius: 50%; object-fit: cover; border: .8cqw solid #ffd23f; margin-left: -4cqw; }
+  .s-age .gold img:first-child { margin-left: 0; }
+
   /* confetti */
   .confetti { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
   .confetti i { position: absolute; top: -3cqh; width: 2cqw; height: 3cqw; border-radius: .4cqw; animation: fall linear infinite; }
@@ -153,7 +222,7 @@
 (function () {
   var Q = new URLSearchParams(location.search);
   var stage = document.getElementById("stage"), prog = document.getElementById("prog"), frame = document.getElementById("frame");
-  var R, scenes = [], cur = -1, timer = null, paused = false, started = false;
+  var preloadOnly = [], R, scenes = [], cur = -1, timer = null, paused = false, started = false;
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function first(n) { return String(n || "").split(/\s*[\/(]/)[0].trim(); }
@@ -168,6 +237,12 @@
     for (var i = 0; i < n; i++) s += '<i style="left:' + ((i * 41) % 100) + "%;background:" + colors[i % colors.length] + ";animation-duration:" + (3 + (i % 5) * .7).toFixed(1) + "s;animation-delay:-" + ((i * .37) % 4).toFixed(2) + 's"></i>';
     return '<div class="confetti">' + s + "</div>";
   }
+  function hearts(n) {
+    var s = "";
+    for (var i = 0; i < n; i++) s += '<i style="left:' + ((i * 29) % 96) + "%;font-size:" + (5 + (i % 4) * 2) + "cqw;animation-duration:" + (4 + (i % 5) * .8).toFixed(1) + "s;animation-delay:-" + ((i * .61) % 5).toFixed(2) + 's">' + ["💗", "💖", "❤️", "💕"][i % 4] + "</i>";
+    return '<div class="hearts">' + s + "</div>";
+  }
+  function md(d) { return new Date(d + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" }); }
   function countUp(el, target, ms) {
     var t0 = null;
     (function f(t) { if (t0 === null) t0 = t; var p = Math.min(1, (t - t0) / ms); el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))).toLocaleString("en-US"); if (p < 1 && el.isConnected) requestAnimationFrame(f); })(performance.now());
@@ -177,11 +252,14 @@
     var months = r.months.filter(function (m) { return !m.future; });
     var pool = [], seen = {};
     r.months.forEach(function (m) { m.animals.forEach(function (a) { if (!seen[a.photo]) { seen[a.photo] = 1; pool.push(a); } }); });
+    var extra = [];
+    if (r.facts) ["longest", "fastest", "oldest"].forEach(function (k) { (r.facts[k] || []).forEach(function (a) { extra.push(a); }); });
+    (r.secondChances || []).concat(extra).forEach(function (a) { if (a.photo && !seen[a.photo]) { seen[a.photo] = 1; preloadOnly.push(a.photo); } });
     var best = months.slice().sort(function (a, b) { return b.count - a.count; })[0];
     var dog = pool.filter(function (a) { return a.type === "Dog"; }), cat = pool.filter(function (a) { return a.type === "Cat"; });
     var perDay = (365 / Math.max(1, r.count)).toFixed(1).replace(/\.0$/, "");
     var max = Math.max.apply(null, months.map(function (m) { return m.count; }));
-    var two = (r.secondChances || []).slice(0, 4);
+    var two = (r.secondChances || []).slice(0, 4), F = r.facts;
     var Y = String(r.year);
 
     scenes = [
@@ -207,6 +285,12 @@
           '<div class="half cats">' + ph(cat[0], 66, 6, 1.4) + ph(cat[1], 6, 54, 1.6) +
             '<div class="n h pop" style="--d:1.2s">' + r.cats + '</div><div class="lbl pop" style="--d:1.35s">cats 🐱</div><div class="pct pop" style="--d:1.5s">' + Math.round(r.cats / r.count * 100) + "% of adoptions</div></div>";
       } },
+      F && F.sexes && (F.sexes.girls + F.sexes.boys) ? { ms: 5200, cls: "s-gb", html: function () {
+        var g = F.sexes.girls, b = F.sexes.boys;
+        return blobs(["#ffe17a", "#ffc300"]) + '<div class="t h pop">Girls vs. boys</div>' +
+          '<div class="gb"><div class="pop" style="--d:.3s"><b class="h">' + g + '</b><span>girls 🎀</span></div><div class="pop" style="--d:.6s"><b class="h">' + b + "</b><span>boys 🧢</span></div></div>" +
+          '<div class="split pop" style="--d:.9s"><i class="g" data-w="' + Math.round(g / (g + b) * 100) + '"></i><i class="b" data-w="' + Math.round(b / (g + b) * 100) + '"></i></div>';
+      }, enter: function (el) { setTimeout(function () { [].forEach.call(el.querySelectorAll(".split i"), function (i) { i.style.width = i.getAttribute("data-w") + "%"; }); }, 1200); } } : null,
       { ms: 7200, cls: "s-race", html: function () {
         return blobs(["#1d3a8f", "#132a6e"]) + '<div class="t h pop">Month by month</div><div class="rows">' + months.map(function (m) {
           return '<div class="row' + (m === best ? " top" : "") + '" data-w="' + Math.max(8, Math.round(m.count / max * 100)) + '"><span class="m">' + esc(m.short) + '</span><div class="bar"><div class="fill"><span>' + m.count + "</span></div></div></div>";
@@ -222,6 +306,40 @@
           '<div class="cnt h pop" style="--d:.9s">' + best.count + " adoptions!</div>" +
           '<div class="pols">' + pols.map(function (a, i) { return '<figure class="pol" style="--d:' + (1.4 + i * .22) + "s;--r:" + rot[i] + "deg;left:" + pos[i][0] + "cqw;top:" + pos[i][1] + '%"><img src="' + esc(a.photo) + '" alt=""><figcaption>' + esc(first(a.name)) + "</figcaption></figure>"; }).join("") + "</div>";
       } },
+      F && F.daysToHome && F.daysToHome.dogs != null ? { ms: 6200, cls: "s-days", html: function () {
+        var wk = function (d) { var w = Math.round(d / 7); return d < 10 ? d + " days" : "~" + w + " week" + (w === 1 ? "" : "s"); };
+        return blobs(["#ff8088", "#e63946"]) + '<div class="t h pop">How long until home?</div>' +
+          '<div class="clock pop" style="--d:.5s"><div class="e">🐶</div><div><b class="h">' + wk(F.daysToHome.dogs) + "</b><small>for dogs, on average (" + F.daysToHome.dogs + " days)</small></div></div>" +
+          (F.daysToHome.cats != null ? '<div class="clock pop" style="--d:1.2s"><div class="e">🐱</div><div><b class="h">' + wk(F.daysToHome.cats) + "</b><small>for cats, on average (" + F.daysToHome.cats + " days)</small></div></div>" : "");
+      } } : null,
+      F && F.fastest && F.fastest.length >= 2 ? { ms: 6200, cls: "s-love", html: function () {
+        return hearts(16) + '<div class="t h pop">Love at first sight</div><div class="st pop" style="--d:.3s">Some found their people almost instantly 💘</div>' +
+          '<div class="trio">' + F.fastest.map(function (a, i) {
+            return '<div class="card pop" style="--d:' + (.8 + i * .3) + 's"><span class="badge">' + a.days + (a.days === 1 ? " day!" : " days!") + '</span><img src="' + esc(a.photo) + '" alt=""><div><b>' + esc(first(a.name)) + "</b></div></div>";
+          }).join("") + "</div>";
+      } } : null,
+      F && F.longest && F.longest.length ? { ms: 7600, cls: "s-wait", html: function () {
+        var top = F.longest[0], rest = F.longest.slice(1);
+        return blobs(["#4d1fc0", "#26077a"]) + confetti(18, ["#ffd23f", "#fff"]) + '<div class="t h pop">Worth the wait</div>' +
+          '<div class="hero pop" style="--d:.5s"><img src="' + esc(top.photo) + '" alt=""><div class="crown">👑</div></div>' +
+          '<div class="big h pop" style="--d:1s">' + top.days + " days</div>" +
+          '<div class="cap pop" style="--d:1.4s">' + esc(first(top.name)) + " waited the longest for the perfect family, and found them! 💛</div>" +
+          (rest.length ? '<div class="more pop" style="--d:2.4s">' + rest.map(function (a) { return '<div><img src="' + esc(a.photo) + '" alt="">' + esc(first(a.name)) + " · " + a.days + "d</div>"; }).join("") + "</div>" : "");
+      } } : null,
+      F && F.breeds && F.breeds.dogs.length ? { ms: 6800, cls: "s-breed", html: function () {
+        var list = F.breeds.dogs.slice(0, 5), top = list[0].count, cat = F.breeds.cats[0];
+        return blobs(["#3ff0c1", "#04b386"]) + '<div class="t h pop">Top dogs</div><div class="rank">' + list.map(function (b, i) {
+          return '<div class="rk pop" style="--d:' + (.4 + i * .25) + 's"><div class="no">' + (i + 1) + '</div><div><div class="nm"><span>' + esc(b.name) + (i === 0 && /mixed/i.test(b.name) ? " 🏆" : "") + "</span><span>" + b.count + '</span></div><div class="tr"><i data-w="' + Math.round(b.count / top * 100) + '"></i></div></div></div>';
+        }).join("") + "</div>" + (cat ? '<div class="sticker cat pop" style="--d:2.2s">Top cat: ' + esc(cat.name) + " (" + cat.count + ")</div>" : "");
+      }, enter: function (el) { [].forEach.call(el.querySelectorAll(".tr i"), function (i, k) { setTimeout(function () { i.style.width = i.getAttribute("data-w") + "%"; }, 700 + k * 250); }); } } : null,
+      F && F.ages ? { ms: 6600, cls: "s-age", html: function () {
+        var A = F.ages, old = (F.oldest || []).slice(0, 2);
+        return blobs(["#1aa6d4", "#0a6b8c"]) + '<div class="t h pop">Babies to golden oldies</div>' +
+          '<div class="agr pop" style="--d:.4s"><div class="e">🍼</div><div><b class="h">' + A.babies + "</b><small>puppies &amp; kittens (under 1)</small></div></div>" +
+          '<div class="agr pop" style="--d:.8s"><div class="e">🐾</div><div><b class="h">' + A.adults + "</b><small>grown-ups (1 to 6)</small></div></div>" +
+          '<div class="agr pop" style="--d:1.2s"><div class="e">👑</div><div><b class="h">' + A.seniors + "</b><small>seniors (7+)</small></div></div>" +
+          (old.length ? '<div class="gold pop" style="--d:2s"><span>' + old.map(function (a) { return '<img src="' + esc(a.photo) + '" alt="">'; }).join("") + "</span>Including " + old.map(function (a) { return esc(first(a.name)) + " (" + a.years + ")"; }).join(" &amp; ") + "</div>" : "");
+      } } : null,
       two.length >= 2 ? { ms: 7000, cls: "s-two", html: function () {
         return blobs(["#2fd9ca", "#008f83"]) +
           '<div class="t h pop" style="--d:.1s">Second chances</div>' +
@@ -297,7 +415,7 @@
   fetch("/stats.json?v=" + Math.floor(Date.now() / 600000)).then(function (r) { return r.json(); }).then(function (d) {
     R = d.recap;
     if (!R) { msg.textContent = "The year in review is available in December and January."; go.textContent = "Check back in December"; return; }
-    var pool = build(R), urls = ["/fieldguide-icon-512.png"].concat(pool.map(function (a) { return a.photo; })), done = 0;
+    var pool = build(R), urls = ["/fieldguide-icon-512.png"].concat(pool.map(function (a) { return a.photo; }), preloadOnly), done = 0;
     msg.textContent = "Loading " + pool.length + " happy faces…";
     var ready = function () {
       msg.textContent = "Ready! " + R.count + " happy endings in " + R.year + ".";
