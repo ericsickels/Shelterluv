@@ -70,8 +70,8 @@
 
   // ---------- data ----------
   function loadAll() {
-    return Promise.all([api("GET", "/me"), api("GET", "/animals"), api("GET", "/posts")]).then(function (r) {
-      S.me = r[0];
+    return Promise.all([api("GET", "/me"), api("GET", "/animals"), api("GET", "/posts"), api("GET", "/intake").catch(function () { return null; })]).then(function (r) {
+      S.me = r[0]; S.intake = r[3] || { tasks: {}, phones: [], template: "" };
       S.animals = r[1].animals; S.byId = {}; S.animals.forEach(function (a) { S.byId[a.id] = a; });
       S.posts = r[2].posts;
     });
@@ -141,12 +141,13 @@
 
   function route() {
     var p = location.pathname.replace(/\/+$/, "").slice(BASE.length) || "/", m, q = new URLSearchParams(location.search);
-    var tab = p === "/" ? "posts" : p.indexOf("/animals") === 0 ? "animals" : p === "/needs" ? "needs" : p === "/posts/new" ? "new" : p === "/calendar" ? "calendar" : p === "/settings" ? "settings" : "";
+    var tab = p === "/" ? "posts" : p.indexOf("/animals") === 0 ? "animals" : p === "/needs" ? "needs" : p === "/intake" ? "intake" : p === "/posts/new" ? "new" : p === "/calendar" ? "calendar" : p === "/settings" ? "settings" : "";
     $$("[data-tab]").forEach(function (a) { a.classList.toggle("on", a.getAttribute("data-tab") === tab); });
     window.scrollTo(0, 0);
     if (p === "/") return viewPosts();
     if (p === "/animals") return viewAnimals();
     if (p === "/needs") return viewNeeds();
+    if (p === "/intake") return viewIntake();
     if (p === "/calendar") return viewCalendar(q);
     if (p === "/settings") return viewSettings(q);
     if ((m = p.match(/^\/animals\/([^/]+)$/))) return viewAnimal(decodeURIComponent(m[1]));
@@ -281,6 +282,7 @@
           ((a.attributes || []).length ? '<div class="row">' + a.attributes.map(function (t) { return '<span class="pill">' + esc(t) + "</span>"; }).join("") + "</div>" : "") +
           '<div class="row" style="margin-top:14px"><a class="btn primary" href="' + BASE + "/posts/new?animal=" + encodeURIComponent(a.id) + '" data-nav>+ New post for ' + esc(a.name) + "</a>" +
           '<a class="btn" href="https://redemptionrescueinc.com/adopt#animal-' + encodeURIComponent(a.id) + '" target="_blank" rel="noopener">Adopt page</a></div></div></div>' +
+        (a.group === "available" || a.group === "coming_soon" ? "<h2>Intake &amp; bio</h2>" + taskCard(a, true) : "") +
         "<h2>Posts (" + posts.length + ")</h2>" + (posts.length ? '<div class="plist">' + posts.map(postRow).join("") + "</div>" : '<p class="muted">No posts yet.</p>') +
         '<h2>Photos (' + photos.length + ')</h2><div class="row" style="margin-bottom:10px">' +
           (S.me.uploads ? '<label class="btn small">Upload photos<input type="file" accept="image/*" multiple hidden id="aup"></label>' : '<span class="muted">Photo uploads switch on once storage is set up.</span>') + "</div>" +
@@ -310,6 +312,127 @@
     view.innerHTML = '<div class="pagehead"><div><h1>Needs a post</h1><div class="muted">Available animals with nothing planned, longest since their last post first.</div></div></div>' +
       '<div class="nlist">' + (waiting.map(function (a, i) { return row(a, i, false); }).join("") || '<p class="empty">Everyone has a post planned. 🎉</p>') + "</div>" +
       (planned.length ? '<h2>Already planned (' + planned.length + ")</h2><div class=\"nlist\">" + planned.map(function (a, i) { return row(a, i, true); }).join("") + "</div>" : "");
+  }
+
+  // ---------- Intake & bios ----------
+  // Animals on the 7-day intake hold, the foster form (sent / back) and the bio. Having a bio in Shelterluv counts as all done.
+  function isCurrent(a) { return a.group === "available" || a.group === "coming_soon"; }
+  function onHold(a) { return /^unavailable\s*-\s*intake/i.test(a.status || ""); }
+  function intakeDay(a) { var d = parseYmd(a.intakeDate); return d ? Math.max(1, Math.round((today0() - d.getTime()) / 86400000) + 1) : null; }
+  function hasBio(a) { return !!String(a.description || "").trim(); }
+  function tasksOf(a) {
+    var t = (S.intake && S.intake.tasks[a.id]) || {}, bio = hasBio(a);
+    var st = { sent: bio || !!t.sentAt, back: bio || !!t.backAt, bio: bio || !!t.bioAt, sentAt: t.sentAt, backAt: t.backAt, bioAt: t.bioAt, auto: bio };
+    st.done = st.sent && st.back && st.bio;
+    return st;
+  }
+  function dueToday(a) { var d = intakeDay(a); return onHold(a) && d >= 6 && !tasksOf(a).sent; }
+  function intakeBadge(a) {
+    if (!onHold(a)) return hasBio(a) ? "" : '<span class="ibadge">No bio yet</span>';
+    var d = intakeDay(a); if (!d) return '<span class="ibadge">Intake hold</span>';
+    return '<span class="ibadge' + (d >= 6 ? " due" : "") + '">Day ' + d + " of 7" + (d >= 6 && !tasksOf(a).sent ? " · send form today" : d >= 7 ? " · ready to list" : "") + "</span>";
+  }
+  function fosterPhone(name) {
+    var k = String(name || "").toLowerCase(), hit = ((S.intake && S.intake.phones) || []).filter(function (p) { return p.name.toLowerCase() === k; })[0];
+    return hit ? hit.phone : "";
+  }
+  function taskCard(a, big) {
+    var t = tasksOf(a), step = function (key, label, at) {
+      return '<button class="tstep' + (t[key] ? " on" : "") + '" data-task="' + esc(a.id) + '" data-step="' + key + '"' + (t.auto ? " disabled" : "") + ">" +
+        '<i>' + (t[key] ? "✓" : "") + "</i><span>" + label + (at && !t.auto ? "<small>" + esc(new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric" })) + "</small>" : "") + "</span></button>";
+    };
+    return '<div class="tcard' + (big ? " big" : "") + (t.done ? " done" : "") + (dueToday(a) ? " due" : "") + '" data-card="' + esc(a.id) + '">' +
+      (big ? "" : '<a class="tpic" href="' + BASE + "/animals/" + encodeURIComponent(a.id) + '" data-nav>' + aImg(a) + "</a>") +
+      '<div class="tmain">' + (big ? "" : '<a class="name" href="' + BASE + "/animals/" + encodeURIComponent(a.id) + '" data-nav>' + esc(a.name) + "</a> ") + intakeBadge(a) +
+        '<div class="muted tfoster">' + (a.foster ? "Foster: " + esc(a.foster) : "No foster listed") + "</div>" +
+        '<div class="tsteps">' + step("sent", "Form sent", t.sentAt) + step("back", "Form back", t.backAt) + step("bio", "Bio written", t.bioAt) + "</div>" +
+        (t.auto ? '<div class="muted tauto">✓ Has a bio, so everything\'s done.</div>' : "") + "</div>" +
+      (t.done ? "" : '<button class="btn small primary ttext" data-text="' + esc(a.id) + '"' + (a.foster ? "" : " disabled") + ">📱 Text " + esc(a.foster || "foster") + "</button>") +
+      "</div>";
+  }
+  function redrawCard(id) {
+    var a = S.byId[id]; if (!a) return;
+    $$('[data-card="' + id.replace(/"/g, "") + '"]').forEach(function (el) { var big = el.classList.contains("big"); el.outerHTML = taskCard(a, big); });
+    intakeTabCount();
+  }
+  function setStep(id, step, done) {
+    return api("POST", "/intake/" + encodeURIComponent(id), { step: step, done: done }).then(function (st) { S.intake = st; redrawCard(id); });
+  }
+  function fosterMessage(a) {
+    return (S.intake.template || "").replace(/\{foster\}/gi, a.foster || "there").replace(/\{animal\}/gi, a.name);
+  }
+  function smsLink(phone, body) {
+    var apple = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent);
+    var num = phone ? (phone.replace(/\D/g, "").length === 10 ? "+1" + phone.replace(/\D/g, "") : phone) : "";
+    return "sms:" + num + (apple ? "&" : "?") + "body=" + encodeURIComponent(body);
+  }
+  function openText(a, phone) {
+    var link = document.createElement("a"); link.href = smsLink(phone, fosterMessage(a)); document.body.appendChild(link); link.click(); link.remove();
+    if (!tasksOf(a).sent) setStep(a.id, "sent", true).then(function () { toast("Marked “Form sent” for " + a.name); }).catch(fail);
+  }
+  function textFoster(a) {
+    var phone = fosterPhone(a.foster);
+    if (phone) return openText(a, phone);
+    closeSheet();
+    var wrap = document.createElement("div"); wrap.className = "sheet-wrap";
+    wrap.innerHTML = '<div class="sheet"><button class="sheet-x" aria-label="Close">×</button><h3>Text ' + esc(a.foster) + "</h3>" +
+      '<p class="muted">What\'s ' + esc(a.foster) + '\'s cell number? It\'s saved in the planner for next time (only you can see it).</p>' +
+      '<input type="tel" id="fphone" placeholder="(317) 555-1234" autocomplete="tel" style="width:100%">' +
+      '<div class="bigbtns" style="margin:12px 0 0"><button class="btn" id="fskip">Open without a number</button><button class="btn primary" id="fsave">Save &amp; open Messages</button></div></div>';
+    document.body.appendChild(wrap);
+    wrap.onclick = function (e) { if (e.target === wrap || e.target.closest(".sheet-x")) closeSheet(); };
+    $("#fphone").focus();
+    $("#fskip").onclick = function () { closeSheet(); openText(a, ""); };
+    $("#fsave").onclick = function () {
+      var v = $("#fphone").value, b = this; b.disabled = true;
+      api("PUT", "/intake/phones", { name: a.foster, phone: v }).then(function (st) { S.intake = st; closeSheet(); openText(a, fosterPhone(a.foster)); })
+        .catch(function (e) { b.disabled = false; fail(e); });
+    };
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-task]");
+    if (t && !t.disabled) { e.preventDefault(); e.stopPropagation(); var id = t.getAttribute("data-task"), step = t.getAttribute("data-step"); return setStep(id, step, !tasksOf(S.byId[id])[step]).catch(fail); }
+    var x = e.target.closest("[data-text]");
+    if (x && !x.disabled) { e.preventDefault(); e.stopPropagation(); var a = S.byId[x.getAttribute("data-text")]; if (a) textFoster(a); }
+  }, true);
+  function intakeTabCount() {
+    var n = S.animals.filter(dueToday).length;
+    $$('[data-tab="intake"]').forEach(function (el) { var b = el.querySelector(".tcount"); if (!b) { b = document.createElement("b"); b.className = "tcount"; el.appendChild(b); } b.textContent = n || ""; b.hidden = !n; });
+  }
+  function viewIntake() {
+    var cur = S.animals.filter(isCurrent);
+    var todo = cur.filter(function (a) { return !tasksOf(a).done; }).sort(function (a, b) {
+      var rank = function (x) { return dueToday(x) ? 0 : onHold(x) ? 1 : 2; };
+      return rank(a) - rank(b) || (intakeDay(b) || 0) - (intakeDay(a) || 0) || a.name.localeCompare(b.name);
+    });
+    var done = cur.filter(function (a) { return tasksOf(a).done; }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+    view.innerHTML = '<div class="pagehead"><div><h1>Intake &amp; bios</h1><div class="muted">Send the foster form around day 6 of the 7-day intake hold. Animals with a bio are done automatically.</div></div>' +
+      '<a class="btn small" href="' + BASE + '/settings#foster" data-nav>Edit text message</a></div>' +
+      (todo.length ? '<div class="tlist">' + todo.map(function (a) { return taskCard(a); }).join("") + "</div>" : '<p class="empty">All caught up: every current animal has a bio. 🎉</p>') +
+      (done.length ? '<details class="tdone"><summary>All set (' + done.length + ")</summary><div class=\"tlist\">" + done.map(function (a) { return taskCard(a); }).join("") + "</div></details>" : "");
+    intakeTabCount();
+  }
+  function fosterPanel() {
+    var box = $("#fosterbox"); if (!box) return;
+    var I = S.intake || { phones: [] };
+    box.id = "fosterbox"; box.setAttribute("data-anchor", "foster");
+    box.innerHTML = '<h3 id="foster">📱 Foster form text</h3><p class="muted">Used by the <b>Text foster</b> button. <code>{foster}</code> becomes the foster\'s first name and <code>{animal}</code> the animal\'s name. Changes apply to every future text.</p>' +
+      '<textarea id="ftpl" rows="6" style="width:100%">' + esc(I.template || "") + "</textarea>" +
+      '<div class="muted" style="margin:6px 0 4px">Preview:</div><div class="ready-text" id="fprev"></div>' +
+      '<div class="row" style="margin-top:10px"><button class="btn primary" id="ftsave">Save text</button><button class="btn" id="ftreset">Reset to default</button></div>' +
+      '<h4 style="margin:18px 0 6px">Saved foster numbers</h4>' +
+      ((I.phones || []).length ? '<div class="fphones">' + I.phones.map(function (p) { return '<div class="frow"><b>' + esc(p.name) + "</b><span>" + esc(p.phone) + '</span><button class="btn small danger" data-fdel="' + esc(p.name) + '">Remove</button></div>'; }).join("") + "</div>"
+        : '<p class="muted">None yet. The first time you text a foster, the planner asks for their number.</p>');
+    var prev = function () { $("#fprev").textContent = $("#ftpl").value.replace(/\{foster\}/gi, "Sarah").replace(/\{animal\}/gi, "Biscuit"); };
+    prev(); $("#ftpl").oninput = prev;
+    $("#ftsave").onclick = function () { api("PUT", "/intake/template", { text: $("#ftpl").value }).then(function (st) { S.intake = st; toast("Text message saved"); fosterPanel(); }).catch(fail); };
+    $("#ftreset").onclick = function () { if (confirm("Go back to the original text?")) api("PUT", "/intake/template", { text: "" }).then(function (st) { S.intake = st; toast("Back to the default text"); fosterPanel(); }).catch(fail); };
+    box.onclick = function (e) {
+      var d = e.target.closest("[data-fdel]"); if (!d) return;
+      var n = d.getAttribute("data-fdel");
+      if (confirm("Remove the saved number for " + n + "?")) api("DELETE", "/intake/phones/" + encodeURIComponent(n)).then(function (st) { S.intake = st; fosterPanel(); }).catch(fail);
+    };
+    if (location.hash === "#foster") setTimeout(function () { box.scrollIntoView({ behavior: "smooth", block: "start" }); }, 50);
   }
 
   // ---------- Post editor ----------
@@ -868,9 +991,9 @@
   function viewSettings(q) {
     var note = { connected: "Google Calendar connected. Now choose which calendar to use.", noaccess: "Google didn't give calendar access. Try again and tick the calendar boxes.", failed: "Couldn't connect Google Calendar. Please try again.", cancelled: "Calendar connection cancelled." }[q.get("calendar")];
     if (note) { toast(note); history.replaceState(null, "", BASE + "/settings"); }
-    view.innerHTML = '<div class="pagehead"><div><h1>Settings</h1><div class="muted">Signed in as ' + esc(S.me.email) + '</div></div></div><div class="panel" id="gcal"><h3>🗓️ Google Calendar</h3><p class="muted">Loading…</p></div><div class="panel" id="gptbox"><h3>🤖 ChatGPT</h3><p class="muted">Loading…</p></div>' +
+    view.innerHTML = '<div class="pagehead"><div><h1>Settings</h1><div class="muted">Signed in as ' + esc(S.me.email) + '</div></div></div><div class="panel" id="gcal"><h3>🗓️ Google Calendar</h3><p class="muted">Loading…</p></div><div class="panel" id="gptbox"><h3>🤖 ChatGPT</h3><p class="muted">Loading…</p></div><div class="panel" id="fosterbox"></div>' +
       '<div class="panel"><h3>About</h3><p class="muted" style="margin:0">RR Social Planner · <a href="' + BASE + '/privacy" target="_blank">Privacy</a> · <a href="' + BASE + '/auth/logout">Sign out</a></p></div>';
-    gptPanel();
+    gptPanel(); fosterPanel();
     var box = $("#gcal");
     var draw = function (c) {
       if (!c.connected) {
@@ -959,5 +1082,5 @@
   }
 
   // ---------- start ----------
-  loadAll().then(route).catch(function (e) { view.innerHTML = '<p class="empty">Couldn\'t load the planner: ' + esc(e.message) + "</p>"; });
+  loadAll().then(function () { route(); intakeTabCount(); }).catch(function (e) { view.innerHTML = '<p class="empty">Couldn\'t load the planner: ' + esc(e.message) + "</p>"; });
 })();
