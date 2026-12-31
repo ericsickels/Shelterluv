@@ -16,7 +16,13 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS uploads (id TEXT PRIMARY KEY, animal_id TEXT, r2_key TEXT NOT NULL, name TEXT, type TEXT, width INTEGER, height INTEGER, created_at TEXT, created_by TEXT)`,
   `CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)`,
   `CREATE TABLE IF NOT EXISTS cal_events (post_id TEXT NOT NULL, key TEXT NOT NULL, hash TEXT, PRIMARY KEY (post_id, key))`,
+  // Intake checklist: foster form sent, form back, bio written (dates). An animal with a bio counts as all done.
+  `CREATE TABLE IF NOT EXISTS intake_tasks (animal_id TEXT PRIMARY KEY, form_sent_at TEXT, form_back_at TEXT, bio_at TEXT, updated_at TEXT, updated_by TEXT)`,
+  // Foster phone numbers for the "text foster" button (Shelterluv's API doesn't share them). Keyed by first name.
+  `CREATE TABLE IF NOT EXISTS foster_phones (name_key TEXT PRIMARY KEY, name TEXT, phone TEXT, updated_at TEXT)`,
 ];
+const DEFAULT_FOSTER_TEXT = "Hi {foster}! Thank you so much for fostering {animal} \ud83d\udc9b Now that you've had some time to get to know {animal}, could you fill out this quick form about them? Your answers help me write {animal}'s adoption bio and posts: https://redemptionrescueinc.com/foster-detail Thank you!";
+const TASK_COLS = { sent: "form_sent_at", back: "form_back_at", bio: "bio_at" };
 let schemaReady = null;
 function ensureSchema(db) {
   if (!schemaReady) schemaReady = db.batch(SCHEMA.map((s) => db.prepare(s))).catch((e) => { schemaReady = null; throw e; });
@@ -208,6 +214,49 @@ export async function handleApi(request, env, workerCtx, path, user, source = "a
       return json({ animal: a || { id: seg[1], name: (posts[0].animals.find((x) => x.id === seg[1]) || {}).name || "Animal " + seg[1], group: "gone", photos: [], status: "No longer listed" }, posts, uploads: ups });
     }
     return json({ animals: list });
+  }
+
+  // Intake checklist, foster text template and foster phone numbers (the signed-in app only).
+  if (seg[0] === "intake" && source === "app") {
+    const intakeState = async () => {
+      const [{ results: rows }, { results: phones }, tpl] = await Promise.all([
+        db.prepare("SELECT * FROM intake_tasks").all(),
+        db.prepare("SELECT name, phone FROM foster_phones ORDER BY name").all(),
+        db.prepare("SELECT v FROM settings WHERE k = 'foster_text'").first(),
+      ]);
+      const tasks = {};
+      rows.forEach((r) => { tasks[r.animal_id] = { sentAt: r.form_sent_at, backAt: r.form_back_at, bioAt: r.bio_at }; });
+      return { tasks, phones, template: (tpl && tpl.v) || DEFAULT_FOSTER_TEXT, defaultTemplate: DEFAULT_FOSTER_TEXT };
+    };
+    if (!seg[1] && m === "GET") return json(await intakeState());
+    if (seg[1] === "template" && m === "PUT") {
+      const t = String((await request.json()).text || "").trim().slice(0, 2000);
+      if (t) await db.prepare("INSERT INTO settings (k, v) VALUES ('foster_text', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v").bind(t).run();
+      else await db.prepare("DELETE FROM settings WHERE k = 'foster_text'").run();   // empty = back to the default
+      return json(await intakeState());
+    }
+    if (seg[1] === "phones" && m === "PUT") {
+      const b = await request.json(), name = String(b.name || "").trim().slice(0, 100), phone = String(b.phone || "").replace(/[^\d+]/g, "").slice(0, 20);
+      if (!name) return bad("Missing foster name");
+      if (phone.replace(/\D/g, "").length < 10) return bad("That phone number looks too short.");
+      await db.prepare("INSERT INTO foster_phones (name_key, name, phone, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(name_key) DO UPDATE SET name = excluded.name, phone = excluded.phone, updated_at = excluded.updated_at")
+        .bind(name.toLowerCase(), name, phone, nowIso()).run();
+      return json(await intakeState());
+    }
+    if (seg[1] === "phones" && seg[2] && m === "DELETE") {
+      await db.prepare("DELETE FROM foster_phones WHERE name_key = ?").bind(decodeURIComponent(seg[2]).toLowerCase()).run();
+      return json(await intakeState());
+    }
+    // Check or uncheck one step: { step: "sent" | "back" | "bio", done: true | false }
+    if (seg[1] && !seg[2] && m === "POST") {
+      const b = await request.json(), col = TASK_COLS[b.step];
+      if (!col) return bad("step must be sent, back or bio");
+      const id = String(seg[1]).slice(0, 40), t = nowIso();
+      await db.prepare(`INSERT INTO intake_tasks (animal_id, ${col}, updated_at, updated_by) VALUES (?, ?, ?, ?)
+        ON CONFLICT(animal_id) DO UPDATE SET ${col} = excluded.${col}, updated_at = excluded.updated_at, updated_by = excluded.updated_by`)
+        .bind(id, b.done === false ? null : t, t, user).run();
+      return json(await intakeState());
+    }
   }
 
   if (seg[0] === "events" && m === "GET") {
