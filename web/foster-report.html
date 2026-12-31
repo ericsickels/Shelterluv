@@ -160,10 +160,10 @@
     <h2 class="h">The foster leaderboard</h2>
     <p class="sub">Tap any name to see their year. Everyone on this list made room for a pet who needed it.</p>
     <div class="chips" id="chips">
-      <button class="chip on" data-m="d">📅 Foster days</button>
-      <button class="chip" data-m="p">🐾 Pets fostered</button>
+      <button class="chip on" data-m="p">🐾 Pets fostered</button>
       <button class="chip" data-m="g">🐶 Dogs</button>
       <button class="chip" data-m="c">🐱 Cats</button>
+      <button class="chip" data-m="d">📅 Foster days</button>
     </div>
     <div class="board" id="board"></div>
     <button class="btn ghost more" id="more">Show everyone</button>
@@ -217,7 +217,7 @@
   var fmt = function (n) { return Math.round(n).toLocaleString("en-US"); };
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var LABEL = { d: ["foster day", "foster days"], p: ["pet", "pets"], g: ["dog", "dogs"], c: ["cat", "cats"] };
-  var metric = "d", showAll = false, TOP = 15, mine = null;
+  var metric = "p", showAll = false, TOP = 15, mine = null;
 
   // ---- count-ups when visible ----
   function countUp(el, to, ms) {
@@ -236,7 +236,7 @@
   document.querySelectorAll("[data-count]").forEach(function (el) { io.observe(el); });
 
   // ---- ranks ----
-  function ranked(m) { return F.slice().filter(function (f) { return f[m] > 0; }).sort(function (a, b) { return b[m] - a[m] || b.d - a.d || a.n.localeCompare(b.n); }); }
+  function ranked(m) { return F.slice().filter(function (f) { return f[m] > 0; }).sort(function (a, b) { return b[m] - a[m] || a.n.localeCompare(b.n); }); }
   function rankOf(f, m) { var list = ranked(m), r = 1; for (var i = 0; i < list.length; i++) { if (list[i][m] > f[m]) r = i + 2; } return f[m] > 0 ? r : null; }
 
   // ---- leaderboard ----
@@ -290,7 +290,7 @@
     var v = q.value.trim().toLowerCase();
     if (!v) { sugg.hidden = true; return; }
     var hits = F.filter(function (f) { return f.n.toLowerCase().indexOf(v) === 0 || f.n.toLowerCase().indexOf(" " + v) >= 0; }).slice(0, 6);
-    sugg.innerHTML = hits.length ? hits.map(function (f) { return '<button data-s="' + f.s + '">' + esc(f.n) + "<small>" + fmt(f.d) + " foster days</small></button>"; }).join("") : '<button disabled>No match. Try your first name</button>';
+    sugg.innerHTML = hits.length ? hits.map(function (f) { return '<button data-s="' + f.s + '">' + esc(f.n) + "<small>" + f.p + (f.p === 1 ? " pet" : " pets") + " fostered</small></button>"; }).join("") : '<button disabled>No match. Try your first name</button>';
     sugg.hidden = false;
   };
   q.onkeydown = function (e) { if (e.key === "Enter") { var b = sugg.querySelector("button[data-s]"); if (b) b.click(); } };
@@ -306,17 +306,17 @@
     if (f.p > 1) return "💛 " + f.p + " pets got a soft landing because of you.";
     return "💛 One pet, one home, one huge difference. That's how every rescue story starts.";
   }
-  function pct(f) { var list = ranked("d"), r = rankOf(f, "d"); return list.length > 1 ? Math.max(1, Math.round(r / list.length * 100)) : 100; }
+  function pct(f) { var list = ranked("p"), r = rankOf(f, "p"); return list.length > 1 ? Math.max(1, Math.round(r / list.length * 100)) : 100; }
   var ov = $("#ov"), card = $("#meCard"), lastFocus = null;
   function openCard(slug, fromHash) {
     var f = F.filter(function (x) { return x.s === slug; })[0]; if (!f) return;
     mine = f; lastFocus = document.activeElement;
-    var r = rankOf(f, "d"), p = pct(f);
-    var rankline = r <= 3 ? ["", "🥇 #1 in foster days!", "🥈 #2 in foster days!", "🥉 #3 in foster days!"][r] : p <= 25 ? "⭐ Top " + p + "% of our fosters in foster days" : "#" + r + " of " + F.length + " fosters in foster days";
+    var r = rankOf(f, "p"), p = pct(f);
+    var rankline = r <= 3 ? ["", "🥇 #1 in pets fostered!", "🥈 #2 in pets fostered!", "🥉 #3 in pets fostered!"][r] : p <= 25 ? "⭐ Top " + p + "% of our fosters in pets fostered" : "#" + r + " of " + F.length + " fosters in pets fostered";
     card.innerHTML = '<button class="x" aria-label="Close">×</button><img class="logo" src="/fieldguide-icon-512.png" alt=""><div><span class="sticker">Foster Hero 2026</span></div>' +
       '<h3>' + esc(f.n) + '</h3><div class="rankline">' + rankline + "</div>" +
-      '<div class="tiles"><div class="tile"><b data-c="' + f.d + '">0</b><span>foster days</span></div><div class="tile"><b data-c="' + f.h + '">0</b><span>hours of care</span></div>' +
-      '<div class="tile"><b data-c="' + f.g + '">0</b><span>' + (f.g === 1 ? "dog" : "dogs") + '</span></div><div class="tile"><b data-c="' + f.c + '">0</b><span>' + (f.c === 1 ? "cat" : "cats") + "</span></div></div>" +
+      '<div class="tiles"><div class="tile"><b data-c="' + f.g + '">0</b><span>' + (f.g === 1 ? "dog" : "dogs") + '</span></div><div class="tile"><b data-c="' + f.c + '">0</b><span>' + (f.c === 1 ? "cat" : "cats") + "</span></div>" +
+      '<div class="tile"><b data-c="' + f.d + '">0</b><span>foster days</span></div><div class="tile"><b data-c="' + f.h + '">0</b><span>hours of care</span></div></div>' +
       '<div class="fun">' + funLine(f) + "</div>" +
       '<div class="acts"><button class="btn ghost" id="seeAll">See the leaderboard</button></div>';
     ov.classList.add("open"); document.body.style.overflow = "hidden";
