@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Foster Heroes of 2026 🐾 Redemption Rescue</title>
+<meta name="description" content="Our fosters' year in numbers: every day, every pup, every kitten. Find your name and see your 2026 stats.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Redemption Rescue">
+<meta property="og:url" content="https://animals.redemptionrescueinc.com/foster-report">
+<meta property="og:title" content="Foster Heroes of 2026 🐾">
+<meta property="og:description" content="49 fosters. 6,431 foster days. Find your name and see your 2026 stats 💛">
+<meta property="og:image" content="https://animals.redemptionrescueinc.com/foster-report-preview.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" href="/fieldguide-icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Solway:wght@700;800&family=Inter:wght@500;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --pink: #ff4f9a; --pink2: #ff86bd; --ink: #1b1b1b; --sun: #ffd23f; --lemon: #fff36b; --lime: #c6f432; --sky: #7cf0ff; --blue: #3d7bff; --cream: #fff8f1; --muted: #6f6660; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body { margin: 0; background: var(--cream); color: var(--ink); font: 16px/1.45 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .h { font-family: Solway, Georgia, serif; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 18px; }
+  .sticker { display: inline-block; background: var(--lemon); color: var(--ink); font-weight: 900; text-transform: uppercase; letter-spacing: .06em; padding: 6px 14px; border-radius: 10px; transform: rotate(-3deg); box-shadow: 0 4px 0 rgba(0,0,0,.18); }
+
+  /* Hero */
+  .hero { position: relative; overflow: hidden; background: var(--pink); color: #fff; padding: 44px 0 70px; text-align: center; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(2px); opacity: .55; animation: drift 14s ease-in-out infinite alternate; }
+  .b1 { width: 340px; height: 340px; background: var(--sun); left: -120px; top: -90px; }
+  .b2 { width: 280px; height: 280px; background: var(--pink2); right: -80px; top: 40px; animation-delay: -5s; }
+  .b3 { width: 240px; height: 240px; background: #ff2f86; left: 30%; bottom: -150px; animation-delay: -9s; }
+  @keyframes drift { to { transform: translate(30px, 24px) scale(1.08); } }
+  .hero > .wrap { position: relative; }
+  .logo { width: 92px; height: 92px; border-radius: 50%; background: #fff; padding: 6px; box-shadow: 0 10px 26px rgba(0,0,0,.22); }
+  .hero .sticker { margin: 18px 0 10px; }
+  .hero h1 { font-size: clamp(44px, 9vw, 92px); margin: 6px 0 10px; text-shadow: 0 4px 0 rgba(0,0,0,.12); }
+  .hero p.lead { font-size: clamp(16px, 2.4vw, 20px); max-width: 620px; margin: 0 auto; font-weight: 600; opacity: .95; }
+  .totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 34px; }
+  .tot { background: rgba(255,255,255,.16); border: 2px solid rgba(255,255,255,.35); border-radius: 20px; padding: 18px 10px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  .tot b { display: block; font-family: Solway, serif; font-size: clamp(30px, 5.4vw, 50px); line-height: 1; }
+  .tot span { display: block; margin-top: 6px; font-weight: 700; font-size: .92em; }
+  .tot:nth-child(1) b { color: var(--lemon); } .tot:nth-child(2) b { color: #fff; } .tot:nth-child(3) b { color: var(--lemon); } .tot:nth-child(4) b { color: #fff; }
+  .find { margin: 30px auto 0; max-width: 520px; position: relative; }
+  .find input { width: 100%; padding: 16px 20px 16px 50px; border-radius: 999px; border: 0; font: inherit; font-size: 1.08em; font-weight: 600; box-shadow: 0 8px 0 rgba(0,0,0,.14); outline: none; color: var(--ink); }
+  .find::before { content: "🔍"; position: absolute; left: 18px; top: 50%; transform: translateY(-50%); font-size: 1.1em; }
+  .sugg { position: absolute; left: 0; right: 0; top: calc(100% + 8px); background: #fff; color: var(--ink); border-radius: 18px; box-shadow: 0 16px 40px rgba(0,0,0,.2); overflow: hidden; z-index: 5; text-align: left; }
+  .sugg button { display: flex; justify-content: space-between; width: 100%; padding: 12px 20px; border: 0; background: none; font: inherit; font-weight: 700; cursor: pointer; }
+  .sugg button:hover, .sugg button:focus { background: #fff0f6; outline: none; }
+  .sugg small { color: var(--muted); font-weight: 600; }
+
+  /* Sections */
+  section { padding: 52px 0 10px; }
+  h2 { font-size: clamp(28px, 4.6vw, 40px); margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 22px; font-weight: 500; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .chip { border: 2px solid var(--ink); background: #fff; border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 800; cursor: pointer; transition: transform .15s; }
+  .chip:hover { transform: translateY(-2px); }
+  .chip.on { background: var(--ink); color: #fff; }
+
+  /* Leaderboard */
+  .board { display: flex; flex-direction: column; gap: 7px; }
+  .row { display: grid; grid-template-columns: 34px minmax(92px, 150px) 1fr; align-items: center; gap: 10px; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+  .row .rk { font-family: Solway, serif; font-weight: 800; font-size: 1.05em; text-align: right; color: var(--muted); }
+  .row .nm { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .track { position: relative; height: 34px; background: #f1e8df; border-radius: 10px; overflow: hidden; }
+  .row .bar { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 10px; transition: width .9s cubic-bezier(.2,.8,.2,1); }
+  .row .val { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-weight: 900; font-size: .9em; }
+  .row:hover .track, .row:focus-visible .track { box-shadow: 0 0 0 3px var(--ink); outline: none; }
+  .row:focus { outline: none; }
+  .row.top1 .rk::before { content: "🥇"; } .row.top2 .rk::before { content: "🥈"; } .row.top3 .rk::before { content: "🥉"; }
+  .row.top1 .rk span, .row.top2 .rk span, .row.top3 .rk span { display: none; }
+  .row.me .track { box-shadow: 0 0 0 3px var(--pink); }
+  .more { margin: 16px auto 0; display: block; }
+  .seg-dog { background: linear-gradient(90deg, #ff4f9a, #ff86bd); }
+  .seg-cat { background: linear-gradient(90deg, #3d7bff, #7cb6ff); }
+  .seg-all { background: linear-gradient(90deg, #ff4f9a, #ffb84f); }
+
+  /* Split + histogram */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .card { background: #fff; border-radius: 24px; padding: 24px; box-shadow: 0 6px 24px rgba(60,30,10,.08); }
+  .card h3 { font-family: Solway, serif; font-size: 1.4em; margin: 0 0 4px; }
+  .donut { display: flex; align-items: center; gap: 22px; margin-top: 14px; }
+  .donut svg { width: 150px; height: 150px; flex: none; }
+  .donut circle { transition: stroke-dasharray 1.2s cubic-bezier(.2,.8,.2,1); }
+  .legend div { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-weight: 700; }
+  .legend i { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+  .legend b { font-family: Solway, serif; font-size: 1.5em; }
+  .hist { display: flex; align-items: flex-end; gap: 10px; height: 190px; margin-top: 18px; }
+  .hist .col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+  .hist .col b { font-family: Solway, serif; font-size: 1.15em; margin-bottom: 4px; }
+  .hist .col i { display: block; width: 100%; height: 0; border-radius: 10px 10px 4px 4px; background: linear-gradient(180deg, var(--sun), #ffad3f); transition: height 1s cubic-bezier(.2,.8,.2,1); }
+  .hist .col span { margin-top: 8px; font-size: .82em; font-weight: 700; color: var(--muted); white-space: nowrap; }
+
+  /* Thanks */
+  .thanks { margin: 54px 0 0; background: var(--ink); color: #fff; text-align: center; padding: 56px 0 64px; }
+  .thanks h2 { color: var(--lemon); }
+  .thanks p { max-width: 600px; margin: 10px auto 0; font-size: 1.08em; opacity: .9; }
+  .btn { display: inline-block; margin-top: 24px; background: var(--pink); color: #fff; font-weight: 900; text-decoration: none; padding: 14px 26px; border-radius: 999px; box-shadow: 0 6px 0 rgba(0,0,0,.25); border: 0; font: inherit; font-weight: 900; cursor: pointer; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 2px solid var(--ink); box-shadow: none; }
+  .note { color: var(--muted); font-size: .82em; text-align: center; margin: 22px 0 0; }
+
+  /* Personal card */
+  .ov { position: fixed; inset: 0; z-index: 50; background: rgba(27,27,27,.55); display: flex; align-items: center; justify-content: center; padding: 18px; opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .ov.open { opacity: 1; pointer-events: auto; }
+  .me-card { position: relative; width: min(440px, 100%); max-height: 94vh; overflow: auto; background: var(--pink); color: #fff; border-radius: 28px; padding: 30px 24px 24px; text-align: center; transform: translateY(30px) scale(.96); transition: transform .35s cubic-bezier(.2,.9,.3,1.2); box-shadow: 0 30px 80px rgba(0,0,0,.35); overflow-x: hidden; }
+  .ov.open .me-card { transform: none; }
+  .me-card .x { position: absolute; right: 12px; top: 10px; border: 0; background: rgba(255,255,255,.2); color: #fff; width: 36px; height: 36px; border-radius: 50%; font-size: 22px; cursor: pointer; }
+  .me-card .logo { width: 64px; height: 64px; }
+  .me-card .sticker { margin: 14px 0 4px; font-size: .8em; }
+  .me-card h3 { font-family: Solway, serif; font-size: 2.6em; margin: 8px 0 2px; line-height: 1; }
+  .me-card .rankline { font-weight: 800; opacity: .95; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0 14px; }
+  .tile { background: #fff; color: var(--ink); border-radius: 18px; padding: 14px 8px; }
+  .tile b { display: block; font-family: Solway, serif; font-size: 2.1em; line-height: 1; color: var(--pink); }
+  .tile:nth-child(2) b { color: #ff8a00; } .tile:nth-child(3) b { color: var(--blue); } .tile:nth-child(4) b { color: #1aa36b; }
+  .tile span { display: block; font-weight: 700; font-size: .85em; margin-top: 4px; }
+  .fun { background: rgba(255,255,255,.16); border-radius: 16px; padding: 12px 14px; font-weight: 700; margin-bottom: 16px; }
+  .me-card .btn { margin-top: 0; background: var(--ink); }
+  .me-card .btn.ghost { background: transparent; color: #fff; border-color: #fff; }
+  .acts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .confetti { position: absolute; width: 9px; height: 14px; top: -20px; border-radius: 2px; animation: fall 1.8s ease-in forwards; pointer-events: none; }
+  @keyframes fall { to { transform: translateY(620px) rotate(560deg); opacity: 0; } }
+
+  @media (max-width: 720px) {
+    .totals { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid2 { grid-template-columns: 1fr; }
+    .row { grid-template-columns: 26px 92px 1fr; gap: 8px; }
+    .row .track { height: 30px; }
+    .donut svg { width: 120px; height: 120px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
+  <div class="wrap">
+    <img class="logo" src="/fieldguide-icon-512.png" alt="Redemption Rescue">
+    <div><span class="sticker">Foster Heroes of</span></div>
+    <h1 class="h">2026</h1>
+    <p class="lead">Every pet we saved this year slept somewhere safe first. That was you. Here's what our fosters did together 💛</p>
+    <div class="totals">
+      <div class="tot"><b data-count="49">0</b><span>foster families</span></div>
+      <div class="tot"><b data-count="248">0</b><span>pets taken in</span></div>
+      <div class="tot"><b data-count="6431">0</b><span>foster days</span></div>
+      <div class="tot"><b data-count="148231">0</b><span>hours of care</span></div>
+    </div>
+    <div class="find">
+      <input id="q" type="search" placeholder="Find your name…" autocomplete="off" aria-label="Find your name">
+      <div class="sugg" id="sugg" hidden></div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="board-sec">
+    <h2 class="h">The foster leaderboard</h2>
+    <p class="sub">Tap any name to see their year. Everyone on this list made room for a pet who needed it.</p>
+    <div class="chips" id="chips">
+      <button class="chip on" data-m="d">📅 Foster days</button>
+      <button class="chip" data-m="p">🐾 Pets fostered</button>
+      <button class="chip" data-m="g">🐶 Dogs</button>
+      <button class="chip" data-m="c">🐱 Cats</button>
+    </div>
+    <div class="board" id="board"></div>
+    <button class="btn ghost more" id="more">Show everyone</button>
+  </section>
+
+  <section>
+    <div class="grid2">
+      <div class="card">
+        <h3>Dogs vs. cats</h3>
+        <p class="sub" style="margin:0">Hours of foster care, by species</p>
+        <div class="donut">
+          <svg viewBox="0 0 42 42" aria-hidden="true">
+            <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#f1e8df" stroke-width="7"></circle>
+            <circle id="dDog" cx="21" cy="21" r="15.9155" fill="none" stroke="#ff4f9a" stroke-width="7" stroke-dasharray="0 100" stroke-dashoffset="25" stroke-linecap="butt"></circle>
+            <circle id="dCat" cx="21" cy="21" r="15.9155" fill="none" stroke="#3d7bff" stroke-width="7" stroke-dasharray="0 100" stroke-dashoffset="25"></circle>
+          </svg>
+          <div class="legend">
+            <div><i style="background:#ff4f9a"></i><span><b id="lDog">0</b><br>dog hours · 196 dogs</span></div>
+            <div><i style="background:#3d7bff"></i><span><b id="lCat">0</b><br>cat hours · 52 cats</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>How many pets per foster?</h3>
+        <p class="sub" style="margin:0">Number of fosters by pets they took in this year</p>
+        <div class="hist" id="hist"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="thanks">
+  <div class="wrap">
+    <h2 class="h">Thank you.</h2>
+    <p>Fosters are the reason we can say yes. Every couch, crate, spare room and lap on this page turned into a second chance. Here's to 2027 🐾</p>
+    <a class="btn" href="https://www.redemptionrescueinc.com/adopt" target="_top">Meet the pets in foster now →</a>
+    <p class="note" style="color:#bbb">Foster days count each pet, so two pets for one day is two foster days. Data from Shelterluv, Jan 1 – Dec 31, 2026.</p>
+  </div>
+</div>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Foster stats">
+  <div class="me-card" id="meCard"></div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var F = [{"n":"Andrew M.","s":"andrew-m","d":349,"g":12,"c":1,"h":7988,"gh":7957,"ch":31},{"n":"Brianna D.","s":"brianna-d","d":23,"g":2,"c":0,"h":499,"gh":499,"ch":0},{"n":"Kristen G.","s":"kristen-g","d":253,"g":18,"c":0,"h":5591,"gh":5591,"ch":0},{"n":"Kate B.","s":"kate-b","d":14,"g":1,"c":0,"h":313,"gh":313,"ch":0},{"n":"Katie C.","s":"katie-c","d":57,"g":4,"c":0,"h":1272,"gh":1272,"ch":0},{"n":"Kim A.","s":"kim-a","d":853,"g":0,"c":16,"h":20068,"gh":0,"ch":20068},{"n":"Shelby J.","s":"shelby-j","d":35,"g":3,"c":0,"h":776,"gh":776,"ch":0},{"n":"Tara T.","s":"tara-t","d":233,"g":5,"c":6,"h":5338,"gh":1143,"ch":4195},{"n":"Wendy A.","s":"wendy-a","d":524,"g":8,"c":2,"h":12351,"gh":5084,"ch":7267},{"n":"Christina V.","s":"christina-v","d":120,"g":3,"c":0,"h":2811,"gh":2811,"ch":0},{"n":"Christie C.","s":"christie-c","d":67,"g":0,"c":2,"h":1564,"gh":0,"ch":1564},{"n":"Sean W.","s":"sean-w","d":235,"g":0,"c":7,"h":5470,"gh":0,"ch":5470},{"n":"Denise K.","s":"denise-k","d":155,"g":7,"c":0,"h":3542,"gh":3542,"ch":0},{"n":"Holly T.","s":"holly-t","d":189,"g":8,"c":0,"h":4323,"gh":4323,"ch":0},{"n":"Marla S.","s":"marla-s","d":255,"g":3,"c":0,"h":6038,"gh":6038,"ch":0},{"n":"Aimee Z.","s":"aimee-z","d":40,"g":3,"c":0,"h":885,"gh":885,"ch":0},{"n":"Tiffany H.","s":"tiffany-h","d":29,"g":2,"c":0,"h":648,"gh":648,"ch":0},{"n":"Amanda K.","s":"amanda-k","d":84,"g":7,"c":1,"h":1825,"gh":1781,"ch":44},{"n":"Josie S.","s":"josie-s","d":305,"g":14,"c":0,"h":6995,"gh":6995,"ch":0},{"n":"Amanda V.","s":"amanda-v","d":13,"g":1,"c":0,"h":284,"gh":284,"ch":0},{"n":"Jeannie T.","s":"jeannie-t","d":147,"g":11,"c":0,"h":3236,"gh":3236,"ch":0},{"n":"Morgan A.","s":"morgan-a","d":56,"g":3,"c":0,"h":1279,"gh":1279,"ch":0},{"n":"Olivia G.","s":"olivia-g","d":52,"g":4,"c":0,"h":1158,"gh":1158,"ch":0},{"n":"Nicole M.","s":"nicole-m","d":346,"g":22,"c":0,"h":7762,"gh":7762,"ch":0},{"n":"Cynthia H.","s":"cynthia-h","d":19,"g":1,"c":0,"h":414,"gh":414,"ch":0},{"n":"Jenny R.","s":"jenny-r","d":33,"g":2,"c":0,"h":743,"gh":743,"ch":0},{"n":"Megan S.","s":"megan-s","d":70,"g":3,"c":2,"h":1575,"gh":801,"ch":774},{"n":"Melissa C.","s":"melissa-c","d":620,"g":0,"c":8,"h":14706,"gh":0,"ch":14706},{"n":"Jenna C.","s":"jenna-c","d":8,"g":1,"c":0,"h":165,"gh":165,"ch":0},{"n":"Samantha G.","s":"samantha-g","d":10,"g":1,"c":0,"h":221,"gh":221,"ch":0},{"n":"Jenn S.","s":"jenn-s","d":43,"g":3,"c":0,"h":960,"gh":960,"ch":0},{"n":"Carrie B.","s":"carrie-b","d":530,"g":6,"c":5,"h":12434,"gh":1766,"ch":10668},{"n":"Kelly E.","s":"kelly-e","d":76,"g":5,"c":0,"h":1712,"gh":1712,"ch":0},{"n":"Eric S.","s":"eric-s","d":9,"g":2,"c":0,"h":181,"gh":181,"ch":0},{"n":"Elizabeth S.","s":"elizabeth-s","d":4,"g":1,"c":0,"h":75,"gh":75,"ch":0},{"n":"Allison Z.","s":"allison-z","d":169,"g":9,"c":0,"h":3800,"gh":3800,"ch":0},{"n":"Ashley F.","s":"ashley-f","d":9,"g":2,"c":0,"h":198,"gh":198,"ch":0},{"n":"Katie A.","s":"katie-a","d":8,"g":1,"c":0,"h":180,"gh":180,"ch":0},{"n":"Anna D.","s":"anna-d","d":23,"g":1,"c":0,"h":528,"gh":528,"ch":0},{"n":"Bethany S.","s":"bethany-s","d":75,"g":3,"c":0,"h":1735,"gh":1735,"ch":0},{"n":"Jamie M.","s":"jamie-m","d":18,"g":1,"c":0,"h":413,"gh":413,"ch":0},{"n":"Victoria W.","s":"victoria-w","d":141,"g":4,"c":1,"h":3239,"gh":3000,"ch":239},{"n":"Megan H.","s":"megan-h","d":10,"g":1,"c":0,"h":214,"gh":214,"ch":0},{"n":"Noah M.","s":"noah-m","d":14,"g":1,"c":0,"h":314,"gh":314,"ch":0},{"n":"Ashley G.","s":"ashley-g","d":32,"g":2,"c":0,"h":717,"gh":717,"ch":0},{"n":"Leann M.","s":"leann-m","d":11,"g":2,"c":0,"h":218,"gh":218,"ch":0},{"n":"Jessica Z.","s":"jessica-z","d":26,"g":2,"c":0,"h":579,"gh":579,"ch":0},{"n":"Anna H.","s":"anna-h","d":8,"g":1,"c":0,"h":174,"gh":174,"ch":0},{"n":"Khristie K.","s":"khristie-k","d":31,"g":0,"c":1,"h":720,"gh":0,"ch":720}];
+  F.forEach(function (f) { f.p = f.g + f.c; });
+  var $ = function (s) { return document.querySelector(s); };
+  var fmt = function (n) { return Math.round(n).toLocaleString("en-US"); };
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  var LABEL = { d: ["foster day", "foster days"], p: ["pet", "pets"], g: ["dog", "dogs"], c: ["cat", "cats"] };
+  var metric = "d", showAll = false, TOP = 15, mine = null;
+
+  // ---- count-ups when visible ----
+  function countUp(el, to, ms) {
+    var t0 = null;
+    (function step(t) { if (!t0) t0 = t; var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(step); })(performance.now());
+  }
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (!e.isIntersecting) return; io.unobserve(e.target);
+      var el = e.target;
+      if (el.dataset.count) countUp(el, +el.dataset.count, 1600);
+      if (el.id === "hist") drawHist();
+      if (el.classList.contains("donut")) drawDonut();
+    });
+  }, { threshold: .3 });
+  document.querySelectorAll("[data-count]").forEach(function (el) { io.observe(el); });
+
+  // ---- ranks ----
+  function ranked(m) { return F.slice().filter(function (f) { return f[m] > 0; }).sort(function (a, b) { return b[m] - a[m] || b.d - a.d || a.n.localeCompare(b.n); }); }
+  function rankOf(f, m) { var list = ranked(m), r = 1; for (var i = 0; i < list.length; i++) { if (list[i][m] > f[m]) r = i + 2; } return f[m] > 0 ? r : null; }
+
+  // ---- leaderboard ----
+  function drawBoard() {
+    var list = ranked(metric), max = list.length ? list[0][metric] : 1;
+    var shown = showAll ? list : list.slice(0, TOP);
+    if (mine && !showAll && shown.indexOf(mine) < 0 && list.indexOf(mine) >= 0) shown = shown.concat([mine]);
+    var seg = metric === "g" ? "seg-dog" : metric === "c" ? "seg-cat" : metric === "p" ? "seg-all" : "seg-dog";
+    var prev = -1;
+    $("#board").innerHTML = shown.map(function (f) {
+      var r = list.indexOf(f) + 1, tie = list.filter(function (x) { return x[metric] === f[metric]; })[0], rr = list.indexOf(tie) + 1;
+      var lab = LABEL[metric][f[metric] === 1 ? 0 : 1];
+      return '<button class="row' + (rr <= 3 ? " top" + rr : "") + (f === mine ? " me" : "") + '" data-s="' + f.s + '">' +
+        '<span class="rk"><span>' + rr + "</span></span><span class=\"nm\">" + esc(f.n) + '</span><span class="track"><i class="bar ' + seg + '" data-w="' + Math.max(3, f[metric] / max * 100).toFixed(1) + '"></i><span class="val">' + fmt(f[metric]) + " " + lab + "</span></span></button>";
+    }).join("");
+    $("#more").hidden = list.length <= TOP;
+    $("#more").textContent = showAll ? "Show top " + TOP : "Show all " + list.length + " fosters";
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      document.querySelectorAll("#board .bar").forEach(function (b, i) { setTimeout(function () { b.style.width = b.dataset.w + "%"; }, i * 35); });
+    }); });
+  }
+  $("#chips").onclick = function (e) {
+    var c = e.target.closest(".chip"); if (!c) return;
+    document.querySelectorAll(".chip").forEach(function (x) { x.classList.toggle("on", x === c); });
+    metric = c.dataset.m; drawBoard();
+  };
+  $("#more").onclick = function () { showAll = !showAll; drawBoard(); if (!showAll) $("#board-sec").scrollIntoView({ behavior: "smooth" }); };
+  $("#board").onclick = function (e) { var r = e.target.closest(".row"); if (r) openCard(r.dataset.s); };
+
+  // ---- donut + histogram ----
+  var gh = F.reduce(function (s, f) { return s + f.gh; }, 0), ch = F.reduce(function (s, f) { return s + f.ch; }, 0);
+  function drawDonut() {
+    var dp = gh / (gh + ch) * 100;
+    $("#dDog").setAttribute("stroke-dasharray", dp.toFixed(2) + " " + (100 - dp).toFixed(2));
+    $("#dCat").setAttribute("stroke-dasharray", (100 - dp).toFixed(2) + " " + dp.toFixed(2));
+    $("#dCat").setAttribute("stroke-dashoffset", (25 - dp).toFixed(2));
+    countUp($("#lDog"), gh, 1400); countUp($("#lCat"), ch, 1400);
+  }
+  io.observe(document.querySelector(".donut"));
+  var BUCKETS = [["1 pet", 1, 1], ["2", 2, 2], ["3–4", 3, 4], ["5–9", 5, 9], ["10–14", 10, 14], ["15+", 15, 1e9]];
+  function drawHist() {
+    var counts = BUCKETS.map(function (b) { return F.filter(function (f) { return f.p >= b[1] && f.p <= b[2]; }).length; }), mx = Math.max.apply(null, counts);
+    $("#hist").innerHTML = BUCKETS.map(function (b, i) { return '<div class="col"><b>' + counts[i] + '</b><i data-h="' + (counts[i] / mx * 78) + '"></i><span>' + b[0] + "</span></div>"; }).join("");
+    requestAnimationFrame(function () { requestAnimationFrame(function () { document.querySelectorAll("#hist i").forEach(function (el, i) { setTimeout(function () { el.style.height = el.dataset.h + "%"; }, i * 90); }); }); });
+  }
+  io.observe($("#hist"));
+
+  // ---- search ----
+  var q = $("#q"), sugg = $("#sugg");
+  q.oninput = function () {
+    var v = q.value.trim().toLowerCase();
+    if (!v) { sugg.hidden = true; return; }
+    var hits = F.filter(function (f) { return f.n.toLowerCase().indexOf(v) === 0 || f.n.toLowerCase().indexOf(" " + v) >= 0; }).slice(0, 6);
+    sugg.innerHTML = hits.length ? hits.map(function (f) { return '<button data-s="' + f.s + '">' + esc(f.n) + "<small>" + fmt(f.d) + " foster days</small></button>"; }).join("") : '<button disabled>No match. Try your first name</button>';
+    sugg.hidden = false;
+  };
+  q.onkeydown = function (e) { if (e.key === "Enter") { var b = sugg.querySelector("button[data-s]"); if (b) b.click(); } };
+  sugg.onclick = function (e) { var b = e.target.closest("button[data-s]"); if (!b) return; sugg.hidden = true; q.value = ""; openCard(b.dataset.s); };
+  document.addEventListener("click", function (e) { if (!e.target.closest(".find")) sugg.hidden = true; });
+
+  // ---- personal card ----
+  function funLine(f) {
+    var nights = f.d, weeks = Math.round(f.h / 168);
+    if (f.p >= 10) return "🏆 " + f.p + " pets came through your door. That's a whole rescue's worth of second chances.";
+    if (f.d >= 180) return "🛋️ " + fmt(nights) + " foster days. Your home was a safe place for half the year (or more!).";
+    if (weeks >= 4) return "⏰ " + fmt(f.h) + " hours of care. That's about " + weeks + " weeks of round-the-clock love.";
+    if (f.p > 1) return "💛 " + f.p + " pets got a soft landing because of you.";
+    return "💛 One pet, one home, one huge difference. That's how every rescue story starts.";
+  }
+  function pct(f) { var list = ranked("d"), r = rankOf(f, "d"); return list.length > 1 ? Math.max(1, Math.round(r / list.length * 100)) : 100; }
+  var ov = $("#ov"), card = $("#meCard"), lastFocus = null;
+  function openCard(slug, fromHash) {
+    var f = F.filter(function (x) { return x.s === slug; })[0]; if (!f) return;
+    mine = f; lastFocus = document.activeElement;
+    var r = rankOf(f, "d"), p = pct(f);
+    var rankline = r <= 3 ? ["", "🥇 #1 in foster days!", "🥈 #2 in foster days!", "🥉 #3 in foster days!"][r] : p <= 25 ? "⭐ Top " + p + "% of our fosters in foster days" : "#" + r + " of " + F.length + " fosters in foster days";
+    card.innerHTML = '<button class="x" aria-label="Close">×</button><img class="logo" src="/fieldguide-icon-512.png" alt=""><div><span class="sticker">Foster Hero 2026</span></div>' +
+      '<h3>' + esc(f.n) + '</h3><div class="rankline">' + rankline + "</div>" +
+      '<div class="tiles"><div class="tile"><b data-c="' + f.d + '">0</b><span>foster days</span></div><div class="tile"><b data-c="' + f.h + '">0</b><span>hours of care</span></div>' +
+      '<div class="tile"><b data-c="' + f.g + '">0</b><span>' + (f.g === 1 ? "dog" : "dogs") + '</span></div><div class="tile"><b data-c="' + f.c + '">0</b><span>' + (f.c === 1 ? "cat" : "cats") + "</span></div></div>" +
+      '<div class="fun">' + funLine(f) + "</div>" +
+      '<div class="acts"><button class="btn" id="share">' + (navigator.share ? "Share my stats" : "Copy my link") + '</button><button class="btn ghost" id="seeAll">See the leaderboard</button></div>';
+    ov.classList.add("open"); document.body.style.overflow = "hidden";
+    card.querySelectorAll("[data-c]").forEach(function (el) { countUp(el, +el.dataset.c, 1100); });
+    confetti();
+    if (!fromHash) history.replaceState(null, "", "#" + f.s);
+    setTimeout(function () { card.querySelector(".x").focus(); }, 50);
+    drawBoard();
+  }
+  function closeCard() {
+    if (!ov.classList.contains("open")) return;
+    ov.classList.remove("open"); document.body.style.overflow = "";
+    history.replaceState(null, "", location.pathname + location.search);
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  function confetti() {
+    var cols = ["#fff36b", "#ffd23f", "#c6f432", "#7cf0ff", "#fff", "#ff2f86"];
+    for (var i = 0; i < 40; i++) {
+      var c = document.createElement("i"); c.className = "confetti";
+      c.style.left = Math.random() * 100 + "%"; c.style.background = cols[i % cols.length];
+      c.style.animationDelay = Math.random() * .5 + "s"; c.style.animationDuration = 1.4 + Math.random() + "s";
+      card.appendChild(c); setTimeout(function (el) { el.remove(); }.bind(null, c), 3200);
+    }
+  }
+  ov.onclick = function (e) {
+    if (e.target === ov || e.target.closest(".x")) return closeCard();
+    if (e.target.closest("#seeAll")) { closeCard(); return $("#board-sec").scrollIntoView({ behavior: "smooth" }); }
+    if (e.target.closest("#share")) {
+      var url = location.origin + location.pathname + "#" + mine.s, text = mine.n + "'s 2026 as a Redemption Rescue foster: " + fmt(mine.d) + " foster days and " + mine.p + (mine.p === 1 ? " pet" : " pets") + " 🐾";
+      if (navigator.share) navigator.share({ title: "Foster Heroes of 2026", text: text, url: url }).catch(function () {});
+      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { var b = $("#share"); b.textContent = "Link copied ✓"; setTimeout(function () { b.textContent = "Copy my link"; }, 1800); });
+    }
+  };
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeCard(); });
+
+  drawBoard();
+  var h = decodeURIComponent(location.hash.slice(1));
+  if (h) setTimeout(function () { openCard(h, true); }, 400);
+})();
+</script>
+</body>
+</html>
