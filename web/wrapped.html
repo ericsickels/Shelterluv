@@ -237,7 +237,7 @@
   /* start screen: a teaser of the first slide */
   .overlay { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8cqw; background: #ff4f9a; overflow: hidden; }
   .overlay .sb { position: absolute; border-radius: 50%; animation: float 7s ease-in-out infinite alternate; }
-  .overlay > *:not(.sb):not(.pols) { position: relative; z-index: 3; }
+  .overlay > *:not(.sb):not(.spols) { position: relative; z-index: 3; }
   .slogo { width: 22cqw; height: 22cqw; border-radius: 50%; background: #fff; padding: 1.2cqw; box-shadow: 0 2cqw 6cqw rgba(0,0,0,.25); margin-bottom: 3cqh; }
   .swr { font-size: 7cqw; background: #1b1b1b; color: #fff36b; rotate: -6deg; }
   .syr { font-size: 36cqw; color: #fff36b; line-height: .95; margin: 1cqh 0 1.5cqh; text-shadow: 0 1cqw 0 rgba(0,0,0,.12); }
@@ -254,10 +254,10 @@
   .meter { width: 40cqw; height: .8cqh; border-radius: 9px; background: rgba(255,255,255,.3); overflow: hidden; margin-top: 2.4cqh; transition: opacity .4s; }
   .meter b { display: block; height: 100%; width: 0; background: #fff; transition: width .2s; }
   .meter.done { opacity: 0; height: 0; margin: 0; }
-  .pols { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-  .pols .pl { position: absolute; width: 23cqw; background: #fff; padding: 1.3cqw 1.3cqw 4cqw; border-radius: 1cqw; box-shadow: 0 2cqw 5cqw rgba(0,0,0,.28); opacity: 0; transform: scale(.6) rotate(var(--r)); transition: opacity .6s, transform .7s cubic-bezier(.2,1.5,.4,1); }
-  .pols .pl.on { opacity: 1; transform: scale(1) rotate(var(--r)); }
-  .pols .pl img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .6cqw; }
+  .spols { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .spols .pl { position: absolute; width: 23cqw; background: #fff; padding: 1.3cqw 1.3cqw 4cqw; border-radius: 1cqw; box-shadow: 0 2cqw 5cqw rgba(0,0,0,.28); opacity: 0; transform: scale(.6) rotate(var(--r)); transition: opacity .6s, transform .7s cubic-bezier(.2,1.5,.4,1); }
+  .spols .pl.on { opacity: 1; transform: scale(1) rotate(var(--r)); }
+  .spols .pl img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .6cqw; }
   .paused .scene * { animation-play-state: paused !important; }
 </style>
 </head>
@@ -273,7 +273,7 @@
     <div class="sb" style="width:70cqw;height:70cqw;left:-24cqw;top:-10cqh;background:#ff86bd"></div>
     <div class="sb" style="width:46cqw;height:46cqw;left:66cqw;top:10cqh;background:#ffb2d6;animation-delay:-2s"></div>
     <div class="sb" style="width:58cqw;height:58cqw;left:60cqw;top:72cqh;background:#ff2f86;animation-delay:-4s"></div>
-    <div class="pols" id="pols"></div>
+    <div class="spols" id="pols"></div>
     <img class="slogo" src="/fieldguide-icon-512.png" alt="Redemption Rescue">
     <div class="sticker swr">Tails of</div>
     <div class="syr h" id="syr">&nbsp;</div>
