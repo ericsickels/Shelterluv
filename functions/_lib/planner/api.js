@@ -18,7 +18,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS cal_events (post_id TEXT NOT NULL, key TEXT NOT NULL, hash TEXT, PRIMARY KEY (post_id, key))`,
   // Intake checklist: foster form sent, form back, bio written (dates). An animal with a bio counts as all done.
   `CREATE TABLE IF NOT EXISTS intake_tasks (animal_id TEXT PRIMARY KEY, form_sent_at TEXT, form_back_at TEXT, bio_at TEXT, updated_at TEXT, updated_by TEXT)`,
-  // Foster phone numbers for the "text foster" button (Shelterluv's API doesn't share them). Keyed by first name.
+  // Foster phone numbers for the "text foster" button (Shelterluv's API doesn't share them or a person ID).
+  // Keyed by the foster's full name, lowercased.
   `CREATE TABLE IF NOT EXISTS foster_phones (name_key TEXT PRIMARY KEY, name TEXT, phone TEXT, updated_at TEXT)`,
 ];
 const DEFAULT_FOSTER_TEXT = "Hi {foster}! Thank you so much for fostering {animal} \ud83d\udc9b Now that you've had some time to get to know {animal}, could you fill out this quick form about them? Your answers help me write {animal}'s adoption bio and posts: https://redemptionrescueinc.com/foster-detail Thank you!";
@@ -219,14 +220,15 @@ export async function handleApi(request, env, workerCtx, path, user, source = "a
   // Intake checklist, foster text template and foster phone numbers (the signed-in app only).
   if (seg[0] === "intake" && source === "app") {
     const intakeState = async () => {
-      const [{ results: rows }, { results: phones }, tpl] = await Promise.all([
+      const [{ results: rows }, { results: phones }, tpl, names] = await Promise.all([
         db.prepare("SELECT * FROM intake_tasks").all(),
         db.prepare("SELECT name, phone FROM foster_phones ORDER BY name").all(),
         db.prepare("SELECT v FROM settings WHERE k = 'foster_text'").first(),
+        getFile(ctx, "foster-names").catch(() => null),
       ]);
       const tasks = {};
       rows.forEach((r) => { tasks[r.animal_id] = { sentAt: r.form_sent_at, backAt: r.form_back_at, bioAt: r.bio_at }; });
-      return { tasks, phones, template: (tpl && tpl.v) || DEFAULT_FOSTER_TEXT, defaultTemplate: DEFAULT_FOSTER_TEXT };
+      return { tasks, phones, fosterNames: (names && names.fosters) || {}, template: (tpl && tpl.v) || DEFAULT_FOSTER_TEXT, defaultTemplate: DEFAULT_FOSTER_TEXT };
     };
     if (!seg[1] && m === "GET") return json(await intakeState());
     if (seg[1] === "template" && m === "PUT") {
