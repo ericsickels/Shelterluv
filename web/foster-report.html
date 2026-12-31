@@ -318,7 +318,7 @@
       '<div class="tiles"><div class="tile"><b data-c="' + f.d + '">0</b><span>foster days</span></div><div class="tile"><b data-c="' + f.h + '">0</b><span>hours of care</span></div>' +
       '<div class="tile"><b data-c="' + f.g + '">0</b><span>' + (f.g === 1 ? "dog" : "dogs") + '</span></div><div class="tile"><b data-c="' + f.c + '">0</b><span>' + (f.c === 1 ? "cat" : "cats") + "</span></div></div>" +
       '<div class="fun">' + funLine(f) + "</div>" +
-      '<div class="acts"><button class="btn" id="share">' + (navigator.share ? "Share my stats" : "Copy my link") + '</button><button class="btn ghost" id="seeAll">See the leaderboard</button></div>';
+      '<div class="acts"><button class="btn ghost" id="seeAll">See the leaderboard</button></div>';
     ov.classList.add("open"); document.body.style.overflow = "hidden";
     card.querySelectorAll("[data-c]").forEach(function (el) { countUp(el, +el.dataset.c, 1100); });
     confetti();
@@ -344,11 +344,6 @@
   ov.onclick = function (e) {
     if (e.target === ov || e.target.closest(".x")) return closeCard();
     if (e.target.closest("#seeAll")) { closeCard(); return $("#board-sec").scrollIntoView({ behavior: "smooth" }); }
-    if (e.target.closest("#share")) {
-      var url = location.origin + location.pathname + "#" + mine.s, text = mine.n + "'s 2026 as a Redemption Rescue foster: " + fmt(mine.d) + " foster days and " + mine.p + (mine.p === 1 ? " pet" : " pets") + " 🐾";
-      if (navigator.share) navigator.share({ title: "Foster Heroes of 2026", text: text, url: url }).catch(function () {});
-      else if (navigator.clipboard) navigator.clipboard.writeText(url).then(function () { var b = $("#share"); b.textContent = "Link copied ✓"; setTimeout(function () { b.textContent = "Copy my link"; }, 1800); });
-    }
   };
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeCard(); });
 
