@@ -332,6 +332,7 @@
     var d = intakeDay(a); if (!d) return '<span class="ibadge">Intake hold</span>';
     return '<span class="ibadge' + (d >= 6 ? " due" : "") + '">Day ' + d + " of 7" + (d >= 6 && !tasksOf(a).sent ? " · send form today" : d >= 7 ? " · ready to list" : "") + "</span>";
   }
+  function fosterFull(a) { return (S.intake && S.intake.fosterNames && S.intake.fosterNames[a.id]) || a.foster || ""; }
   function fosterPhone(name) {
     var k = String(name || "").toLowerCase(), hit = ((S.intake && S.intake.phones) || []).filter(function (p) { return p.name.toLowerCase() === k; })[0];
     return hit ? hit.phone : "";
@@ -344,7 +345,7 @@
     return '<div class="tcard' + (big ? " big" : "") + (t.done ? " done" : "") + (dueToday(a) ? " due" : "") + '" data-card="' + esc(a.id) + '">' +
       (big ? "" : '<a class="tpic" href="' + BASE + "/animals/" + encodeURIComponent(a.id) + '" data-nav>' + aImg(a) + "</a>") +
       '<div class="tmain">' + (big ? "" : '<a class="name" href="' + BASE + "/animals/" + encodeURIComponent(a.id) + '" data-nav>' + esc(a.name) + "</a> ") + intakeBadge(a) +
-        '<div class="muted tfoster">' + (a.foster ? "Foster: " + esc(a.foster) : "No foster listed") + "</div>" +
+        '<div class="muted tfoster">' + (a.foster ? "Foster: " + esc(fosterFull(a)) + (fosterPhone(fosterFull(a)) ? " · 📱 saved" : "") : "No foster listed") + "</div>" +
         '<div class="tsteps">' + step("sent", "Form sent", t.sentAt) + step("back", "Form back", t.backAt) + step("bio", "Bio written", t.bioAt) + "</div>" +
         (t.auto ? '<div class="muted tauto">✓ Has a bio, so everything\'s done.</div>' : "") + "</div>" +
       (t.done ? "" : '<button class="btn small primary ttext" data-text="' + esc(a.id) + '"' + (a.foster ? "" : " disabled") + ">📱 Text " + esc(a.foster || "foster") + "</button>") +
@@ -371,21 +372,23 @@
     if (!tasksOf(a).sent) setStep(a.id, "sent", true).then(function () { toast("Marked “Form sent” for " + a.name); }).catch(fail);
   }
   function textFoster(a) {
-    var phone = fosterPhone(a.foster);
+    var full = fosterFull(a), phone = fosterPhone(full);
     if (phone) return openText(a, phone);
     closeSheet();
-    var wrap = document.createElement("div"); wrap.className = "sheet-wrap";
-    wrap.innerHTML = '<div class="sheet"><button class="sheet-x" aria-label="Close">×</button><h3>Text ' + esc(a.foster) + "</h3>" +
-      '<p class="muted">What\'s ' + esc(a.foster) + '\'s cell number? It\'s saved in the planner for next time (only you can see it).</p>' +
+    var wrap = document.createElement("div"); wrap.className = "sheet-wrap top";
+    wrap.innerHTML = '<div class="sheet"><button class="sheet-x" aria-label="Close">×</button><h3>Text ' + esc(full) + "</h3>" +
+      '<p class="muted">What\'s ' + esc(full) + '\'s cell number? It\'s saved in the planner for next time (only you can see it).</p>' +
       '<input type="tel" id="fphone" placeholder="(317) 555-1234" autocomplete="tel" style="width:100%">' +
       '<div class="bigbtns" style="margin:12px 0 0"><button class="btn" id="fskip">Open without a number</button><button class="btn primary" id="fsave">Save &amp; open Messages</button></div></div>';
     document.body.appendChild(wrap);
+    requestAnimationFrame(function () { wrap.classList.add("open"); });
     wrap.onclick = function (e) { if (e.target === wrap || e.target.closest(".sheet-x")) closeSheet(); };
-    $("#fphone").focus();
+    $("#fphone").addEventListener("keydown", function (e) { if (e.key === "Enter") $("#fsave").click(); });
+    setTimeout(function () { $("#fphone").focus(); }, 60);
     $("#fskip").onclick = function () { closeSheet(); openText(a, ""); };
     $("#fsave").onclick = function () {
       var v = $("#fphone").value, b = this; b.disabled = true;
-      api("PUT", "/intake/phones", { name: a.foster, phone: v }).then(function (st) { S.intake = st; closeSheet(); openText(a, fosterPhone(a.foster)); })
+      api("PUT", "/intake/phones", { name: full, phone: v }).then(function (st) { S.intake = st; closeSheet(); openText(a, fosterPhone(full)); })
         .catch(function (e) { b.disabled = false; fail(e); });
     };
   }

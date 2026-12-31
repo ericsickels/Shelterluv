@@ -355,3 +355,6 @@ input[type=tel] { width: 100%; padding: 10px 12px; border: 1px solid var(--line)
   .ttext { width: 100%; padding: 9px; }
   .bottom a { font-size: 9.5px; }
 }
+/* A sheet with a text box sits near the top, so the phone keyboard can't cover it */
+.sheet-wrap.top { align-items: flex-start; padding-top: max(10vh, env(safe-area-inset-top)); }
+.sheet-wrap.top .sheet { border-radius: 18px; width: min(460px, 94vw); padding-bottom: 18px; }

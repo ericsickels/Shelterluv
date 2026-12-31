@@ -135,14 +135,18 @@ async function buildCustody(env) {
     out[name] = listFile(inCustody.filter((a) => wanted.has(a.Status)).map(toPublic).sort(byTypeName));
   }
   // Animal ID -> current foster's first name. First name only: never the last name or contact details.
-  const fosters = {};
+  const fosters = {}, fullNames = {};
   for (const a of inCustody) {
     const p = a.AssociatedPerson || {}, first = (p.FirstName || "").trim();
     if ((sets.animals.has(a.Status) || sets["coming-soon"].has(a.Status) || sets.unavailable.has(a.Status)) && p.RelationshipType === "foster" && first) {
       fosters[String(a.ID)] = first;
+      fullNames[String(a.ID)] = [first, (p.LastName || "").trim()].filter(Boolean).join(" ");
     }
   }
   out.fosters = { fosters };
+  // PRIVATE: full foster names, for the signed-in planner only (to tell apart fosters who share a first name).
+  // Not in the worker's public DATA_FILES list, so it is never served as a .json file.
+  out["foster-names"] = { fosters: fullNames };
   return out;
 }
 
@@ -291,7 +295,7 @@ async function buildEvents(env) {
 
 // ---------- caching + serving ----------
 const GROUPS = {
-  custody: { files: ["animals", "coming-soon", "unavailable", "fosters"], build: buildCustody },
+  custody: { files: ["animals", "coming-soon", "unavailable", "fosters", "foster-names"], build: buildCustody },
   adoptions: { files: ["adopted", "stats"], build: buildAdoptions },
   events: { files: ["events"], build: buildEvents },
   wishlist: { files: ["wishlist"], build: async () => ({ wishlist: await fetchWishlist() }) },
