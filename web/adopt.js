@@ -597,8 +597,40 @@
       if (card) openAnimal(card.getAttribute("data-id"));
     });
 
+    // Residency check before the application: we only adopt within Indiana (100 miles of Indianapolis).
+    function openGate() {
+      var a = current; if (!a) return;
+      var href = applyUrl.replace("{id}", encodeURIComponent(a.id));
+      var g = document.createElement("div");
+      g.className = "slv-gate"; g.setAttribute("role", "alertdialog"); g.setAttribute("aria-modal", "true"); g.setAttribute("aria-labelledby", "slv-gate-q");
+      g.innerHTML = '<div class="slv-gate-card">' +
+        '<div class="slv-gate-ask"><p class="slv-gate-kicker">Before you apply</p><h3 id="slv-gate-q">Do you currently live in the state of Indiana?</h3>' +
+          '<div class="slv-gate-btns"><a class="slv-gate-yes" target="_blank" rel="noopener" href="' + esc(href) + '">Yes</a><button type="button" class="slv-gate-no">No</button></div></div>' +
+        '<div class="slv-gate-sorry" hidden><h3>We\u2019re so sorry!</h3><p>We can only adopt to current residents of Indiana who live within 100 miles of Indianapolis.</p>' +
+          '<button type="button" class="slv-gate-back">Back to ' + esc(a.name) + "</button></div></div>";
+      modal.appendChild(g);
+      requestAnimationFrame(function () { g.classList.add("slv-on"); });
+      var yes = g.querySelector(".slv-gate-yes"); yes.focus();
+    }
+    function closeGate() {
+      var g = modal.querySelector(".slv-gate"); if (!g) return false;
+      g.remove(); var b = modal.querySelector(".slv-apply"); if (b) b.focus();
+      return true;
+    }
+    modal.addEventListener("cancel", function (e) { if (closeGate()) e.preventDefault(); });   // Esc closes the question first
+    modal.addEventListener("close", function () { closeGate(); });
+
     modal.addEventListener("click", function (e) {
-      if (e.target.closest(".slv-apply") && current) trackApply(current);
+      if (e.target.closest(".slv-apply") && current) { e.preventDefault(); openGate(); return; }
+      if (e.target.closest(".slv-gate-yes") && current) { sendEvent("residency_answer", current, { answer: "yes" }); trackApply(current); setTimeout(closeGate, 50); return; }
+      if (e.target.closest(".slv-gate-no") && current) {
+        sendEvent("residency_answer", current, { answer: "no" });
+        var g = modal.querySelector(".slv-gate");
+        g.querySelector(".slv-gate-ask").hidden = true; g.querySelector(".slv-gate-sorry").hidden = false; g.querySelector(".slv-gate-back").focus();
+        return;
+      }
+      if (e.target.closest(".slv-gate-back") || e.target.classList.contains("slv-gate")) { closeGate(); return; }
+      if (e.target.closest(".slv-gate")) return;
       if (e.target === modal || e.target.closest(".slv-close")) return closeModal();
       if (e.target.closest(".slv-prev")) return showPhoto(photoIndex - 1);
       if (e.target.closest(".slv-next")) return showPhoto(photoIndex + 1);
