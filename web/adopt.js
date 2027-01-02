@@ -14,6 +14,7 @@
   // ---- Configuration -------------------------------------------------------
   // Link for the "Apply to adopt" button. {id} is replaced with the Shelterluv animal ID.
   var APPLY_URL = "https://new.shelterluv.com/matchme/adopt/RES-A-{id}";
+  var DONATE_URL = "https://www.redemptionrescueinc.com/donate";
   // Shelterluv statuses that get a badge on the card and in the pop-up.
   var STATUS_BADGES = {};
   // Statuses shown with a "Pending" ribbon on the card and a note in the pop-up. These animals
@@ -607,6 +608,9 @@
         '<div class="slv-gate-ask"><p class="slv-gate-kicker">Before you apply</p><h3 id="slv-gate-q">Do you currently live in the state of Indiana?</h3>' +
           '<div class="slv-gate-btns"><a class="slv-gate-yes" target="_blank" rel="noopener" href="' + esc(href) + '">Yes</a><button type="button" class="slv-gate-no">No</button></div></div>' +
         '<div class="slv-gate-sorry" hidden><h3>We\u2019re so sorry!</h3><p>We can only adopt to current residents of Indiana who live within 100 miles of Indianapolis.</p>' +
+          '<div class="slv-gate-help"><strong>You can still help ' + esc(a.name) + "! \ud83d\udc9b</strong>" +
+          "<p>A small donation helps cover " + esc(a.name) + "\u2019s food, vet care and a safe foster home until " + (/^f/i.test(a.sex || "") ? "she finds her" : /^m/i.test(a.sex || "") ? "he finds his" : "they find their") + " family.</p></div>" +
+          '<a class="slv-gate-donate" target="_blank" rel="noopener" href="' + esc(DONATE_URL) + '">Donate to help ' + esc(a.name) + "</a>" +
           '<button type="button" class="slv-gate-back">Back to ' + esc(a.name) + "</button></div></div>";
       modal.appendChild(g);
       requestAnimationFrame(function () { g.classList.add("slv-on"); });
@@ -626,9 +630,10 @@
       if (e.target.closest(".slv-gate-no") && current) {
         sendEvent("residency_answer", current, { answer: "no" });
         var g = modal.querySelector(".slv-gate");
-        g.querySelector(".slv-gate-ask").hidden = true; g.querySelector(".slv-gate-sorry").hidden = false; g.querySelector(".slv-gate-back").focus();
+        g.querySelector(".slv-gate-ask").hidden = true; g.querySelector(".slv-gate-sorry").hidden = false; g.querySelector(".slv-gate-donate").focus();
         return;
       }
+      if (e.target.closest(".slv-gate-donate") && current) { sendEvent("donate_click", current, { source: "residency_no" }); return; }
       if (e.target.closest(".slv-gate-back") || e.target.classList.contains("slv-gate")) { closeGate(); return; }
       if (e.target.closest(".slv-gate")) return;
       if (e.target === modal || e.target.closest(".slv-close")) return closeModal();

@@ -512,5 +512,12 @@ html.slv-lock { overflow: hidden; }
   text-align: center; cursor: pointer; text-decoration: none !important; }
 .slv-gate-yes, .slv-gate-back { background: var(--slv-accent); color: var(--slv-accent-text) !important; border: 2px solid var(--slv-accent); }
 .slv-gate-no { background: #fff; color: #222; border: 2px solid #ddd; }
-.slv-gate-back { width: 100%; }
+.slv-gate-help { margin: 0 0 16px; padding: 14px 16px; border-radius: 14px; background: #fff4e5; text-align: left; }
+.slv-gate-help strong { display: block; margin-bottom: 4px; color: #222; }
+.slv-gate-help p { margin: 0; font-size: .95em; line-height: 1.5; color: #555; }
+.slv-gate-donate { width: 100%; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; padding: 14px 18px; border-radius: 999px;
+  font-weight: 700; text-decoration: none !important; background: #e2740b; color: #fff !important; }
+.slv-gate-donate:hover { filter: brightness(1.08); }
+.slv-gate-sorry .slv-gate-back { width: auto; margin-top: 10px; padding: 8px 14px; background: none; border: 0; color: #555 !important; text-decoration: underline !important; font-weight: 600; }
+.slv-gate-sorry .slv-gate-back:hover { filter: none; color: #222 !important; }
 .slv-gate-yes:hover, .slv-gate-back:hover { filter: brightness(1.15); } .slv-gate-no:hover { border-color: #bbb; }
